@@ -28,7 +28,7 @@ def copy_values(signal):
     leverage = f" · {signal['leverage']}×" if signal.get("leverage") else ""
     lines = [f"{fields['symbol']} · {side}{leverage}"]
     lines.extend(f"{label} {fields[key]}" for key, label in
-                 (("entry_range", "Лимит" if signal.get("entry_kind") else "Вход"),
+                 (("entry_range", "Лимит" if signal.get("entry_kind") == "POST_ONLY" else "Вход"),
                   ("quantity", "Количество"), ("stop", "Стоп"), ("target", "Цель"))
                  if fields[key])
     return {**fields, "plan": "\n".join(lines)}

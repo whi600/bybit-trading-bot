@@ -664,7 +664,8 @@ class Engine:
                                  "exit_before_funding": True} if tape else None),
             "entry_ttl_seconds": (ENTRY_WINDOW_MS//1000 if external else level_hold.SIGNAL_MS//1000 if tape
                                   else 45 if profile == EMA_CHART_PROFILE else self.risk.signal_ttl_seconds),
-            "limit_ttl_seconds": level_hold.LIMIT_MS//1000 if tape else None,
+            "entry_kind": "MARKET" if tape else None,
+            "limit_ttl_seconds": None,
             "profit_exit_after_seconds": level_hold.PROFIT_EXIT_DELAY_MS//1000 if tape or external else None,
             "manual_profit_exit_after_seconds": level_hold.PROFIT_EXIT_DELAY_MS//1000,
             "manual_horizon_seconds": MAX_HOLD_SECONDS,
@@ -817,8 +818,6 @@ class Engine:
             self._update_trades(now)
             self.paper.advance(now)
             self._settle_forecasts(now)
-            if tape and (active := self._active_session()) and active["status"] == "RUNNING":
-                self._advance_level_order(active, now)
             self._db.execute("UPDATE signals SET status='EXPIRED' WHERE status='ACTIVE' AND expires_at<=?", (now,))
             session = self._active_session()
             if session is None:
@@ -940,7 +939,7 @@ class Engine:
         return closed, limit
 
     def _level_plan(self, symbol, idea, quote, now, *, leverage=None):
-        if not self._fresh_snapshot(quote, now):
+        if not self._fresh_snapshot(quote, now) or quote.get("symbol") != symbol:
             raise ValueError("Ожидаем свежую котировку Bybit")
         funding = quote.get("next_funding_at_ms")
         if not funding or funding <= now+120_000:
@@ -951,29 +950,30 @@ class Engine:
         if leverage is None:
             leverage = self.leverage
         entry, stop, target, tick, size, reserve, loss = level_hold.levels(
-            idea, quote, lot, self.paper.available(), leverage)
+            idea, quote, lot, self.paper.available(), leverage, market_entry=True)
         side = idea["direction"]
-        win = size*(side*(target-entry)-level_hold.MAKER*(entry+target))
+        win = size*(side*(target-entry)-level_hold.TAKER*entry-level_hold.MAKER*target)
         return {"entry_low": as_json_number(entry), "entry_high": as_json_number(entry),
                 "stop_loss": as_json_number(stop), "take_profit": as_json_number(target),
                 "risk_usdt": as_json_number(loss), "reward_risk": as_json_number(win/loss),
-                "cost_preview": self._cost_preview(side, entry, stop, target, size, quote, passive=True),
+                "cost_preview": self._cost_preview(side, entry, stop, target, size, quote, maker_target=True),
                 "price_step": as_json_number(tick), **self._capital_plan(entry, size, reserve, leverage=leverage)}
 
-    def _cost_preview(self, side, entry, stop, target, qty, quote, *, passive=False, fee_rate=None, slippage=None):
+    def _cost_preview(self, side, entry, stop, target, qty, quote, *, maker_target=False, fee_rate=None, slippage=None):
         bid, ask, mid = self._quote_values(quote)
-        exit_fee = level_hold.TAKER if passive else self.risk.fee_rate if fee_rate is None else fee_rate
-        entry_fee = level_hold.MAKER if passive else exit_fee
-        slip = level_hold.SLIPPAGE if passive else self.risk.slippage_rate if slippage is None else slippage
+        exit_fee = level_hold.TAKER if maker_target else self.risk.fee_rate if fee_rate is None else fee_rate
+        entry_fee = exit_fee
+        target_fee = level_hold.MAKER if maker_target else exit_fee
+        slip = level_hold.SLIPPAGE if maker_target else self.risk.slippage_rate if slippage is None else slippage
         stop_fill = stop*(1-side*slip)
-        target_fill = target if passive else target*(1-side*slip)
-        entry_cost, stop_cost, target_cost = qty*entry*entry_fee, qty*stop_fill*exit_fee, qty*target_fill*entry_fee
+        target_fill = target if maker_target else target*(1-side*slip)
+        entry_cost, stop_cost, target_cost = qty*entry*entry_fee, qty*stop_fill*exit_fee, qty*target_fill*target_fee
         prices = {
             "entry_fee_usdt": entry_cost, "stop_fee_usdt": stop_cost, "target_fee_usdt": target_cost,
             "stop_slippage_usdt": qty*abs(stop_fill-stop), "spread_pct": (ask-bid)/mid*100,
             "loss_at_stop_usdt": qty*side*(entry-stop_fill)+entry_cost+stop_cost,
             "net_at_target_usdt": qty*side*(target_fill-entry)-entry_cost-target_cost,
-            "entry_fee_pct": entry_fee*100, "stop_fee_pct": exit_fee*100, "target_fee_pct": entry_fee*100,
+            "entry_fee_pct": entry_fee*100, "stop_fee_pct": exit_fee*100, "target_fee_pct": target_fee*100,
         }
         return {key: as_json_number(value) for key, value in prices.items()}
 
@@ -984,10 +984,12 @@ class Engine:
         candles = {interval: reader(symbol, interval, length+2) for interval, length in WINDOWS.items()} if reader else {}
         return assess_chart(candles, at, side, plan["entry_low"], plan["stop_loss"], plan["take_profit"])
 
-    def _recheck_level_plan(self, signal, now):
+    def _confirm_level_market(self, signal, session, now):
+        self._check_level_limits(session, now)
         symbol = signal["symbol"]
         idea = signal["knowledge_context"]
-        quote = self.execution_snapshot(symbol, level_hold.PROFILE)
+        tape = self.market.level_tape
+        quote = getattr(tape, "snapshot_for_entry", tape.snapshot)(symbol, now)
         plan = self._level_plan(symbol, idea, quote, now, leverage=signal["leverage"])
         stop, side = number(signal["stop_loss"]), idea["direction"]
         since = idea["signal_at_ms"]+1
@@ -995,7 +997,23 @@ class Engine:
         if level_hold.stop_touched(quote, stop, side) or any(
                 level_hold.stop_touched(sample, stop, side) for sample in recent):
             raise ValueError("Цена уже дошла до стопа из сигнала. Вход отменён")
-        return plan
+        self.paper._check_funds(number(plan["reserved_usdt"]))
+        deadline = min(now+self.trade_horizon_seconds*1000, quote["next_funding_at_ms"]-60_000,
+                       self._level_day_end(now))
+        self._store_signal_plan(signal, {
+            **plan, "confirmed_at": now, "entry_kind": "MARKET",
+            "chart_context": self._level_chart_context(symbol, now, side, plan),
+            "reason": "Виртуальный вход исполнен по рынку с учётом проскальзывания.",
+        })
+        trade_id = str(uuid5(NAMESPACE_URL, f"paper:{signal['id']}"))
+        self._open_trade(trade_id, session["id"], symbol, signal["action"], now,
+                         number(plan["entry_low"]), number(plan["quantity"]), signal["leverage"],
+                         plan["stop_loss"], plan["take_profit"], quote, signal_id=signal["id"],
+                         signal_context={**signal, "level_deadline": int(deadline)})
+        self._db.execute("UPDATE signals SET status='CONFIRMED' WHERE id=?", (signal["id"],))
+        self._cancel_active_signals(session["id"], now)
+        self._log("INFO", f"Исполнен виртуальный рыночный вход {symbol}", session["id"])
+        return self._trade(trade_id)
 
     def _scan_level_hold(self, session, now):
         at = now//10_000*10_000-1
@@ -1009,9 +1027,6 @@ class Engine:
             closed, limit = self._check_level_limits(session, now)
         except ValueError as exc:
             self._strategy_detail = str(exc)
-            return
-        if now+level_hold.DELAY_MS >= session["ends_at"]:
-            self._strategy_detail = "До конца сессии не осталось времени на выставление лимита."
             return
         if now+self.trade_horizon_seconds*1000+level_hold.SIGNAL_MS+5_000 >= self._level_day_end(now):
             self._strategy_detail = "Окно новых входов закрыто перед концом торгового дня UTC."
@@ -1046,76 +1061,17 @@ class Engine:
             pending = PendingCycle(session["id"], number_, at, now, {symbol: snapshot}, Future())
             self._save_signal(pending, symbol, {
                 **plan, "action": "LONG" if idea["direction"] > 0 else "SHORT",
-                "reason": "Цена удержала недавний уровень под давлением. Ждём 30 секунд перед лимитным входом.",
+                "reason": "Цена удержала недавний уровень под давлением. При подтверждении симулятор проверит котировку и сразу откроет позицию по рынку, если условия сохранятся.",
                 "knowledge_version": self.provider.knowledge_version, "execution_profile": level_hold.PROFILE,
                 "knowledge_context": {"scenario": level_hold.PROFILE, "signal_at_ms": at, **idea},
                 "chart_context": self._level_chart_context(symbol, at, idea["direction"], plan),
                 "expires_at": min(at+1+level_hold.SIGNAL_MS, session["ends_at"]),
-                "entry_ready_at": at+1+level_hold.DELAY_MS,
-                "entry_kind": "POST_ONLY",
+                "entry_kind": "MARKET",
             }, now, max(0, now-at))
             self._db.execute("UPDATE sessions SET cycle_count=? WHERE id=?", (number_, session["id"]))
             self._strategy_detail = detail
             return
         self._strategy_detail = detail
-
-    def _advance_level_order(self, session, now):
-        row = self._db.execute(
-            "SELECT * FROM signals WHERE session_id=? AND status='ACTIVE' "
-            "AND json_extract(details,'$.limit_state') IN ('QUEUED','RESTING') LIMIT 1", (session["id"],),
-        ).fetchone()
-        if not row:
-            return
-        order = record(row)
-        if now < order["entry_ready_at"]:
-            return
-        symbol = order["symbol"]
-        try:
-            self._check_level_limits(session, now)
-            if order["limit_state"] == "QUEUED":
-                if now >= min(order["expires_at"], session["ends_at"]):
-                    return
-                idea = order["knowledge_context"]
-                plan = self._recheck_level_plan(order, now)
-                expires = min(now+level_hold.LIMIT_MS, session["ends_at"], self._level_day_end(now))
-                self._store_signal_plan(order, {
-                    **plan, "limit_state": "RESTING", "limit_posted_at": now,
-                    "chart_context": self._level_chart_context(symbol, now, idea["direction"], plan),
-                    "reason": "Виртуальная лимитная заявка выставлена. Ждём прохода цены через лимит.",
-                })
-                self._db.execute("UPDATE signals SET expires_at=? WHERE id=?", (expires, order["id"]))
-                return
-            side = 1 if order["action"] == "LONG" else -1
-            limit, tick = number(order["entry_low"]), number(order["price_step"])
-            first = (order["limit_posted_at"]//1000+1)*1000
-            until = min(now, order["expires_at"]-1, session["ends_at"]-1)
-            expected = first+999
-            for quote in self.market.level_tape.quotes(symbol, first, until):
-                bid, ask, mid = self._quote_values(quote)
-                if quote["ts"] != expected or (ask-bid)/mid > Decimal("0.0015"):
-                    raise ValueError("Лимит отменён после разрыва ленты или расширения спреда")
-                expected += 1000
-                if not level_hold.traded_through(quote, limit, tick, side):
-                    continue
-                filled_at = quote["ts"]
-                funding = quote.get("next_funding_at_ms")
-                if not funding or funding <= filled_at+60_000:
-                    raise ValueError("Вход отменён перед фандингом")
-                deadline = min(filled_at+self.trade_horizon_seconds*1000, funding-60_000,
-                               self._level_day_end(filled_at))
-                self.paper._check_funds(number(order["reserved_usdt"]), order["id"])
-                trade_id = str(uuid5(NAMESPACE_URL, f"paper:{order['id']}"))
-                self._open_trade(trade_id, session["id"], symbol, order["action"], filled_at, limit,
-                                 number(order["quantity"]), order["leverage"], order["stop_loss"], order["take_profit"],
-                                 quote, signal_id=order["id"], signal_context={**order, "level_deadline": int(deadline)})
-                self._db.execute("UPDATE signals SET status='CONFIRMED' WHERE id=?", (order["id"],))
-                self._log("INFO", f"Исполнена виртуальная лимитная заявка {symbol}", session["id"])
-                return
-            if expected < until:
-                raise ValueError("Лимит отменён после разрыва ленты")
-        except ValueError as exc:
-            self._store_signal_plan(order, {"cancellation_reason": str(exc)})
-            self._db.execute("UPDATE signals SET status='CANCELLED' WHERE id=?", (order["id"],))
 
     def _scan_continuously(self, session: dict, now: int) -> None:
         session_id = session["id"]
@@ -1847,16 +1803,10 @@ class Engine:
                 raise ValueError("Сигнал уже недействителен")
             if signal.get("execution_profile") == level_hold.PROFILE:
                 if manual_price is not None:
-                    raise ValueError("Цену пассивной заявки определяет стакан Bybit")
-                if not signal.get("limit_state"):
-                    self._check_level_limits(session, now)
-                    self._recheck_level_plan(signal, now)
-                    self._store_signal_plan(signal, {
-                        "confirmed_at": now, "limit_state": "QUEUED",
-                        "reason": "Вход подтверждён. Ждём время выставления лимитной заявки.",
-                    })
-                    self._advance_level_order(session, now)
-                return self.signal(signal_id)
+                    raise ValueError("Цена рыночного входа определяется по свежей котировке Bybit")
+                if signal.get("entry_kind") != "MARKET" or signal.get("limit_state"):
+                    raise ValueError("Это старый лимитный сигнал. Дождись нового сигнала для входа по рынку")
+                return self._confirm_level_market(signal, session, now)
             sercrypto = signal.get("execution_profile") == SERCRYPTO_PROFILE
             quote = self.execution_snapshot(signal["symbol"], signal.get("execution_profile"))
             if not self._fresh_snapshot(quote, now):
@@ -1902,12 +1852,13 @@ class Engine:
         notional = size * entry
         profile = signal_context.get("execution_profile") if signal_context else None
         sercrypto = profile == SERCRYPTO_PROFILE
-        passive = profile == level_hold.PROFILE
+        level_trade = profile == level_hold.PROFILE
         fee_rate = (number(self.provider.rules.fee_rate) if sercrypto else
-                    level_hold.TAKER if passive else self.risk.fee_rate)
-        entry_fee = level_hold.MAKER if passive else fee_rate
+                    level_hold.TAKER if level_trade else self.risk.fee_rate)
+        maker_entry = level_trade and signal_context.get("entry_kind") != "MARKET"
+        entry_fee = level_hold.MAKER if maker_entry else fee_rate
         slippage = (number(self.provider.rules.slippage_bps)/10000 if sercrypto else
-                    level_hold.SLIPPAGE if passive else self.risk.slippage_rate)
+                    level_hold.SLIPPAGE if level_trade else self.risk.slippage_rate)
         body = {
             "source": self._source, "mode": "paper", "entry_price": as_json_number(entry),
             "entry_mid": as_json_number(entry if manual_price else midpoint),
@@ -1919,8 +1870,8 @@ class Engine:
             "fees": as_json_number(notional * entry_fee), "fee_rate": as_json_number(fee_rate),
             "slippage_rate": as_json_number(slippage),
             "last_quote_at": now, "last_quote_received_at": now - 1, "coverage_gap": False,
-            "slippage_cost": 0.0 if manual_price or passive else as_json_number(size * abs(entry - side)),
-            "spread_cost": 0.0 if manual_price or passive else as_json_number(size * (ask - bid) / 2),
+            "slippage_cost": 0.0 if manual_price or maker_entry else as_json_number(size * abs(entry - side)),
+            "spread_cost": 0.0 if manual_price or maker_entry else as_json_number(size * (ask - bid) / 2),
         }
         if profile:
             body["execution_profile"] = profile
@@ -1930,11 +1881,12 @@ class Engine:
             direction = 1 if action == "LONG" else -1
             lot = self.instrument_lot(symbol)
             liq = liquidation_level(entry, size, leverage, direction, lot)
-            body.update(close_fee_reserve=as_json_number(notional*fee_rate if passive else
+            body.update(close_fee_reserve=as_json_number(notional*fee_rate if level_trade else
                                                         close_fee_reserve(notional, leverage, fee_rate, direction)),
                         liquidation_price=as_json_number(liq) if liq is not None else None)
-        if passive:
-            body.update(entry_fee_rate=as_json_number(entry_fee), target_fee_rate=as_json_number(level_hold.MAKER),
+        if level_trade:
+            body.update(entry_kind="POST_ONLY" if maker_entry else "MARKET",
+                        entry_fee_rate=as_json_number(entry_fee), target_fee_rate=as_json_number(level_hold.MAKER),
                         price_step=signal_context["price_step"])
         if signal_context and signal_context.get("knowledge_context"):
             context = signal_context["knowledge_context"]
@@ -1944,8 +1896,8 @@ class Engine:
                                      "exchange_ts": quote.get("exchange_ts"),
                                      "funding_at_ms": quote.get("next_funding_at_ms")})
             protection = (self.protection_profiles.get(context.get("scenario"), "fixed")
-                          if not (sercrypto or passive) else "fixed")
-            if self.protection_profiles and not (sercrypto or passive):
+                          if not (sercrypto or level_trade) else "fixed")
+            if self.protection_profiles and not (sercrypto or level_trade):
                 body["protection_profile"] = protection
             if protection != "fixed":
                 costs = float(self._quote_cost_rate(bid, ask, midpoint) * 10_000)
@@ -1960,7 +1912,7 @@ class Engine:
             body["risk_usdt"] = signal_context["risk_usdt"]
         if signal_context and signal_context.get("entry_grade"):
             body["entry_grade"] = signal_context["entry_grade"]
-        if self.trail_profit_third and not (sercrypto or passive):
+        if self.trail_profit_third and not (sercrypto or level_trade):
             body.update(peak_net=0, round_trip_estimate=float(notional * self._quote_cost_rate(bid, ask, midpoint)))
         horizon = self.trade_horizon_seconds
         if order_id is not None:
@@ -1971,7 +1923,7 @@ class Engine:
             "INSERT INTO trades(id,signal_id,session_id,symbol,action,status,opened_at,deadline_at,details) "
             "VALUES (?,?,?,?,?,'OPEN',?,?,?)",
             (trade_id, signal_id, session_id, symbol, action, now,
-             signal_context["level_deadline"] if passive else now + horizon * 1000 if horizon is not None else None,
+             signal_context["level_deadline"] if level_trade else now + horizon * 1000 if horizon is not None else None,
              encode(body)),
         )
 
@@ -2137,6 +2089,11 @@ class Engine:
             side = bid if is_long else ask
             direction = 1 if is_long else -1
             stop_reference = side
+            if passive and trade.get("entry_kind") == "MARKET" and ts//1000 == trade["opened_at"]//1000:
+                part = quote.get("after_entry", {})
+                if part.get("opened_at") != trade["opened_at"]:
+                    part = {"bid_low": bid, "ask_high": ask, "highest_buy": 0., "lowest_sell": None}
+                quote = {**quote, **part}
             if passive:
                 stop_reference = number(quote["bid_low" if is_long else "ask_high"])
             self._observe_excursion(trade, side)

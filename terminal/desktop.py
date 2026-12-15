@@ -705,7 +705,7 @@ class AssistantWindow(QMainWindow):
             else:
                 explanation = "Ожидаем решение для контракта."
         self.reason.setText(explanation if len(explanation) <= 260 else explanation[:257].rstrip() + "…")
-        self.confirm.setText("Подтвердить лимитный вход" if tape else
+        self.confirm.setText("Подтвердить вход по рынку" if tape else
                              "Виртуальный вход" if sercrypto else "Подтвердить вход")
         self.confirm.setEnabled(bool(active and not self.decision.get("limit_state")))
         self.details.setEnabled(self.decision is not None)
@@ -714,7 +714,7 @@ class AssistantWindow(QMainWindow):
             ticket = signal.get("copy_values") or {}
             for key, (caption, value, copy) in self.ticket_fields.items():
                 if key == "entry":
-                    caption.setText("Лимитная цена" if signal.get("entry_kind") else "Вход")
+                    caption.setText("Лимитная цена" if signal.get("entry_kind") == "POST_ONLY" else "Вход")
                 value.setText(ticket.get("entry_range" if key == "entry" else key) or "—")
                 copy.setEnabled(bool(ticket.get(key)))
             text = (f"Маржа {fmt(signal.get('margin_usdt'))} USDT · {signal['leverage']}×\n"

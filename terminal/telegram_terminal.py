@@ -73,10 +73,12 @@ def signal_reply(signal, web_app=""):
     long = signal["action"] == "LONG"
     direction = "🟢 ЛОНГ · покупка" if long else "🔴 ШОРТ · продажа"
     expires = datetime.fromtimestamp(signal["expires_at"]/1000).strftime("%H:%M:%S")
+    passive = signal.get("entry_kind") == "POST_ONLY"
+    market = signal.get("entry_kind") == "MARKET"
     stage = {"QUEUED": "Вход подтверждён", "RESTING": "Лимит выставлен"}.get(
-        signal.get("limit_state"), "План лимитного входа" if signal.get("entry_kind") else "План входа")
+        signal.get("limit_state"), "План лимитного входа" if passive else "Вход по рынку" if market else "План входа")
     lines = [f"{direction} · {signal['symbol']}", f"{stage} · до {expires}", ""]
-    for label, key in (("📍 Лимит" if signal.get("entry_kind") else "📍 Вход", "entry_range"),
+    for label, key in (("📍 Лимит" if passive else "📍 Оценка входа" if market else "📍 Вход", "entry_range"),
                        ("🪙 Количество", "quantity"), ("🛑 Стоп", "stop"), ("🎯 Цель", "target")):
         if value := ticket.get(key):
             lines.append(f"{label}  {value}")
@@ -85,7 +87,7 @@ def signal_reply(signal, web_app=""):
     if cost := signal.get("cost_preview"):
         lines.append(f"Чистыми на цели {shown(cost['net_at_target_usdt'], 3, signed=True)} USDT · "
                      f"на стопе {shown(-cost['loss_at_stop_usdt'], 3, signed=True)} USDT")
-    if signal.get("entry_kind") and signal.get("limit_state") != "RESTING":
+    if passive and signal.get("limit_state") != "RESTING":
         lines.extend(("", "Цены на момент сигнала. Актуальный лимит симулятора — в терминале."))
     lines.extend(("", signal["reason"]))
     buttons = ((("📋 Цена", ticket.get("entry", "")), ("📋 Кол-во", ticket.get("quantity", ""))),

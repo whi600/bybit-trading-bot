@@ -585,7 +585,8 @@ function renderDecision() {
   set("decision-kind", planVisible ? setupSide[signal.action] : trade ? "Позиция открыта" : "Ожидание входа");
   const pending = signal?.status === "ACTIVE" && signal.limit_state;
   set("decision-code", pending ? (signal.limit_state === "QUEUED" ? "ЗАЯВКА В ОЧЕРЕДИ" : "ЖДЁМ ИСПОЛНЕНИЯ")
-    : actionable ? (signal.entry_kind ? "ПЛАН ЛИМИТНОГО ВХОДА" : "ПЛАН ВХОДА")
+    : actionable ? (signal.entry_kind === "MARKET" ? "ВХОД ПО РЫНКУ"
+      : signal.entry_kind === "POST_ONLY" ? "ПЛАН ЛИМИТНОГО ВХОДА" : "ПЛАН ВХОДА")
     : signal?.limit_state && signal.status !== "CONFIRMED" ? "БЕЗ ВХОДА"
     : trade ? trade.action : stale ? "ВХОД НЕДОСТУПЕН" : signal?.status === "EXPIRED" ? "СРОК ИСТЁК" : "");
   let reason = signal?.cancellation_reason || signal?.reason || (activeSession()
@@ -611,7 +612,8 @@ function renderDecision() {
   chartNote.classList.toggle("warning", chartContextWarning(signal));
   byId("decision-levels").hidden = !planVisible;
   const ticket = planVisible ? signal.copy_values || {} : {};
-  set("decision-entry-label", signal?.entry_kind ? "Лимитная цена" : ticket.entry ? "Цена входа" : "Диапазон входа");
+  set("decision-entry-label", signal?.entry_kind === "MARKET" ? "Оценка входа"
+    : signal?.entry_kind === "POST_ONLY" ? "Лимитная цена" : ticket.entry ? "Цена входа" : "Диапазон входа");
   set("decision-entry", planVisible ? ticket.entry_range || entryRange(signal) : "—");
   set("decision-quantity", ticket.quantity || number(signal?.quantity));
   set("decision-stop", ticket.stop || quotePrice(signal?.stop_loss));
@@ -643,8 +645,8 @@ function renderDecision() {
   set("leverage-label", `${signal?.leverage ?? state.sessionStatus?.leverage ?? 5}×`);
   byId("confirm-entry").hidden = !planVisible || Boolean(signal?.limit_state);
   byId("confirm-entry").disabled = !actionable || state.pending;
-  set("confirm-entry", miniMode ? "Войти по сигналу" : profile === "level-hold"
-    ? "Подтвердить лимитный вход" : "Подтвердить вход");
+  set("confirm-entry", signal?.entry_kind === "MARKET" ? "Войти по рынку"
+    : miniMode ? "Войти по сигналу" : "Подтвердить вход");
   const openMarket = byId("open-signal-market");
   openMarket.hidden = !planVisible || !state.symbols.includes(signal?.symbol);
   openMarket.disabled = !actionable;
@@ -1555,12 +1557,16 @@ async function openDetails(signalId, cached) {
 function openEntry(signal = decisionSignal()) {
   if (!signalUsable(signal) || signal.limit_state || state.pending) return;
   state.selectedEntry = signal.id;
-  const passive = signal.execution_profile === "level-hold";
-  const calculated = passive || signal.execution_profile === "sercrypto";
+  const passive = signal.entry_kind === "POST_ONLY";
+  const market = signal.entry_kind === "MARKET";
+  const calculated = market || passive || signal.execution_profile === "sercrypto";
   const limitWindow = state.settings?.limit_ttl_seconds;
   byId("entry-price-field").hidden = calculated;
   byId("entry-automatic").hidden = !calculated;
-  set("entry-automatic", passive
+  set("entry-automatic", market
+    ? "Сразу после подтверждения симулятор проверит котировку и откроет виртуальную позицию по рынку. "
+      + "Цена, объём, стоп и цель будут пересчитаны с учётом комиссии и проскальзывания."
+    : passive
     ? "Ты подтверждаешь лимитную заявку. Позиция откроется только при исполнении. "
       + "Через 30 секунд после сигнала или сразу при позднем подтверждении симулятор перепроверит рынок и уточнит цену."
       + (finite(limitWindow) ? ` Если за ${number(limitWindow)} сек. лимит не исполнится, заявка истечёт.` : "")
@@ -1595,7 +1601,16 @@ async function confirmEntry(event) {
       trackLimits([result]);
       toast(limitOutcome(result) || pendingLimitText(result));
     } else {
-      toast(result?.status === "CLOSED" ? "Эта позиция уже закрыта." : "Виртуальная сделка открыта.");
+      toast(result?.status === "CLOSED" ? "Эта позиция уже закрыта."
+        : result?.status === "OPEN" ? `${pair(result.symbol)} · Позиция открыта · ${ruSmallPrice.format(result.entry_price)} USDT`
+        : "Проверяем статус входа.");
+      if (miniMode && result?.entry_kind === "MARKET" && result.status === "OPEN") {
+        state.tradeDetails = new Map([[result.id, result]]);
+        state.trades = [result, ...state.trades.filter((row) => row.id !== result.id)];
+        miniTrading.renderItems(state.trades, []);
+        location.hash = "positions";
+        return; // changeView starts the positions stream with the order book.
+      }
     }
     await refreshDashboard();
   } catch (error) {

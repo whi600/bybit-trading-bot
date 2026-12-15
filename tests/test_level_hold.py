@@ -115,6 +115,26 @@ class LevelHoldTests(TestCase):
         tape.enable(False)
         self.assertFalse(tape.quotes(SYMBOL, DAY, DAY+6000))
 
+    def test_market_fill_splits_stop_extremes_in_the_opening_second(self):
+        tape = level_hold.LevelTape()
+        tape.enable(True)
+
+        def book(offset, bid):
+            tape.ingest({"topic": f"orderbook.1.{SYMBOL}", "type": "snapshot", "ts": DAY+offset,
+                         "data": {"b": [[bid, "5"]], "a": [["100.03", "5"]]}}, DAY+offset)
+
+        book(100, "99.85")
+        book(200, "100.01")
+        self.assertEqual(tape.snapshot_for_entry(SYMBOL, DAY+300)["bid_low"], 99.85)
+        book(400, "99.95")
+        book(500, "100.01")
+        tape.advance(DAY+1000)
+        tape.advance(DAY+2000)
+        first, second = tape.quotes(SYMBOL, DAY, DAY+2000)
+        self.assertEqual(first["bid_low"], 99.85)
+        self.assertEqual(first["after_entry"]["bid_low"], 99.95)
+        self.assertNotIn("after_entry", second)
+
     def test_detector_prices_only_from_completed_history_and_requires_coverage(self):
         at = DAY+3_600_000-1
         rows = list(signal_tape(at))
@@ -125,7 +145,7 @@ class LevelHoldTests(TestCase):
         self.assertIsNone(level_hold.detect(rows[:-30]+rows[-10:], at))
         self.assertEqual(level_hold.detect(rows+[quote(at+1000, 5, 6)], at), idea)
 
-    def test_limit_rechecks_freshness_price_and_prior_stop_before_posting(self):
+    def test_market_rechecks_freshness_price_and_prior_stop_before_fill(self):
         clock = DAY+3_600_000
         market = FixtureMarket()
         engine = Engine(market, ":memory:", level_hold.LevelHoldStrategy(), capital=CapitalSettings(),
@@ -144,16 +164,20 @@ class LevelHoldTests(TestCase):
             engine.confirm_entry(signal["id"])
         self.assertIsNone(engine.signal(signal["id"]).get("limit_state"))
         market.level_tape.current = quote(clock)
-        self.assertEqual(engine.confirm_entry(signal["id"])["limit_state"], "QUEUED")
-
-        # A completed second touched the original stop, then the live book recovered before posting.
-        stop = signal["stop_loss"]
-        market.level_tape.history.append({**quote(clock+14_999), "bid_low": stop})
-        clock += level_hold.DELAY_MS
-        engine.tick()
-        rejected = engine.signal(signal["id"])
-        self.assertEqual(rejected["status"], "CANCELLED")
-        self.assertIn("дошла до стопа", rejected["cancellation_reason"])
+        with self.assertRaisesRegex(ValueError, "рыночного входа"):
+            engine.confirm_entry(signal["id"], 100)
+        market.level_tape.current = quote(clock, bid=100, ask=100.10)
+        with self.assertRaisesRegex(ValueError, "Спред"):
+            engine.confirm_entry(signal["id"])
+        market.level_tape.current = {**quote(clock), "next_funding_at_ms": clock+60_000}
+        with self.assertRaisesRegex(ValueError, "Фандинг"):
+            engine.confirm_entry(signal["id"])
+        market.level_tape.current = quote(clock)
+        market.level_tape.history.append({**quote(clock+14_999), "bid_low": signal["stop_loss"]})
+        clock += 15_000
+        with self.assertRaisesRegex(ValueError, "дошла до стопа"):
+            engine.confirm_entry(signal["id"])
+        self.assertFalse(engine.signal(signal["id"])["user_confirmed"])
         self.assertFalse(engine.list_trades())
         self.assertFalse(engine.paper.orders())
 
@@ -163,7 +187,7 @@ class LevelHoldTests(TestCase):
         self.assertFalse(level_hold.stop_touched(book, stop, -1))
         self.assertTrue(level_hold.stop_touched({**book, "ask_high": 100.05}, stop, -1))
 
-    def test_manually_approved_limit_waits_for_trade_through_and_pays_maker_target(self):
+    def test_market_confirm_opens_once_at_current_ask_and_keeps_maker_target(self):
         clock = DAY+3_600_000
         market = FixtureMarket()
         factories = {"ema-chart": EmaChartStrategy, level_hold.PROFILE: level_hold.LevelHoldStrategy}
@@ -182,55 +206,46 @@ class LevelHoldTests(TestCase):
         self.assertEqual(signal["action"], "LONG")
         self.assertTrue(signal["chart_context"]["against_trend"])
         self.assertEqual(signal["chart_context"]["level"], 100.21)
-        self.assertEqual(signal["entry_ready_at"], clock+30_000)
-        self.assertLessEqual(signal["risk_usdt"], .50)
-        self.assertAlmostEqual(signal["cost_preview"]["loss_at_stop_usdt"], signal["risk_usdt"])
-        self.assertEqual(signal["copy_values"]["entry"], "100.01")
-        self.assertEqual(signal["cost_preview"]["stop_fee_pct"], .055)
-        path = f"/api/signals/{signal['id']}/confirm"
-        queued = app.post(path, {})
-        self.assertEqual(queued["limit_state"], "QUEUED")
-        self.assertTrue(queued["user_confirmed"])
-        self.assertEqual(queued["confirmed_at"], clock)
-        wallet = app.post("/api/settings/capital", {"leverage": 20})["capital"]
-        self.assertEqual((wallet["current_balance_usdt"], wallet["leverage"]), (50, 20))
-        self.assertEqual(engine.signal(signal["id"])["leverage"], 10)
-        self.assertEqual(app.post(path, {})["limit_state"], "QUEUED")
-        clock += 29_999
-        engine.tick()
-        self.assertEqual(engine.signal(signal["id"])["limit_state"], "QUEUED")
-        clock += 1
-        engine.tick()
-        posted = engine.signal(signal["id"])
-        self.assertEqual(posted["limit_state"], "RESTING")
-        self.assertEqual(posted["confirmed_at"], queued["confirmed_at"])
-        confirmed, = app.get("/api/signals", {"confirmed": ["1"], "limit": ["1"]})["items"]
-        self.assertEqual(confirmed["id"], signal["id"])
-        self.assertEqual(posted["expires_at"], clock+60_000)
-        self.assertEqual(engine.settings()["limit_ttl_seconds"], 60)
+        self.assertEqual(signal["entry_kind"], "MARKET")
+        self.assertNotIn("entry_ready_at", signal)
+        self.assertAlmostEqual(signal["entry_low"], 100.03*1.0001)
+        self.assertNotIn("Лимит", signal["copy_values"]["plan"])
+        self.assertEqual(engine.settings()["entry_kind"], "MARKET")
+        self.assertIsNone(engine.settings()["limit_ttl_seconds"])
         self.assertEqual(engine.settings()["entry_ttl_seconds"], 55)
-        self.assertAlmostEqual(engine.capital_view()["reserved_usdt"], posted["reserved_usdt"])
-        self.assertLess(engine.capital_view()["available_usdt"], 50)
+        # Reprice at click time, without waiting for a tick or a trade-through.
+        clock += 3275
+        market.level_tape.current = {**quote(clock, 100.05, 100.07), "ask_size": .45}
+        path = f"/api/signals/{signal['id']}/confirm"
+        trade = app.post(path, {})
+        self.assertEqual((trade["status"], trade["entry_kind"], trade["opened_at"]), ("OPEN", "MARKET", clock))
+        self.assertEqual(app.post(path, {})["id"], trade["id"])
+        self.assertEqual(len(engine.list_trades()), 1)
+        self.assertFalse(engine.paper.orders())
+        posted, = app.get("/api/signals", {"confirmed": ["1"], "limit": ["1"]})["items"]
+        self.assertEqual((posted["id"], posted["status"], posted["confirmed_at"]), (signal["id"], "CONFIRMED", clock))
+        self.assertNotIn("limit_state", posted)
+        self.assertTrue(posted["user_confirmed"])
+        self.assertAlmostEqual(trade["entry_price"], 100.07*1.0001)
+        self.assertEqual(trade["quantity"], .45)
+        self.assertEqual(trade["entry_price"], posted["entry_low"])
+        self.assertEqual(trade["stop_loss"], posted["stop_loss"])
+        self.assertEqual(trade["take_profit"], posted["take_profit"])
+        self.assertAlmostEqual(trade["slippage_cost"], .45*100.07*.0001)
+        self.assertAlmostEqual(trade["spread_cost"], .45*.01)
+        self.assertAlmostEqual(trade["fees"], trade["notional"]*.00055)
+        self.assertAlmostEqual(trade["fees"], posted["cost_preview"]["entry_fee_usdt"])
+        self.assertAlmostEqual(posted["cost_preview"]["loss_at_stop_usdt"], trade["risk_usdt"])
+        self.assertLessEqual(trade["risk_usdt"], .50)
+        self.assertAlmostEqual(engine.capital_view()["available_usdt"], 50-posted["reserved_usdt"])
+        self.assertEqual(trade["deadline_at"]-trade["opened_at"], 90*60_000)
         with self.assertRaisesRegex(ValueError, "Дождитесь закрытия"):
             engine.paper.place("BTCUSDT", "LONG", "MARKET", 50, 10)
-        limit = posted["entry_low"]
-        clock += 2000
-        market.level_tape.history.append(quote(clock-1, limit, limit+.02, sell=limit))
+        # Opening second totals may include extremes reached before the click.
+        market.level_tape.history.append({**quote(clock+724), "bid_low": 95})
+        clock += 725
         engine.tick()
-        self.assertEqual(engine.list_trades(), [])
-        market.level_tape.history.extend(quote(at, limit, limit+.02) for at in range(clock+999, clock+33_000, 1000))
-        clock += 33_000
-        engine.tick()
-        self.assertEqual(engine.list_trades(), [])
-        self.assertEqual(engine.signal(signal["id"])["limit_state"], "RESTING")
-        clock += 1000
-        market.level_tape.history.append(quote(clock-1, limit-.02, limit, sell=limit-.01))
-        engine.tick()
-        trade, = engine.list_trades()
-        self.assertEqual(trade["entry_price"], limit)
-        self.assertAlmostEqual(trade["fees"], trade["notional"]*.0002)
-        self.assertEqual(trade["deadline_at"]-trade["opened_at"], 90*60_000)
-        self.assertEqual(app.post(path, {})["id"], trade["id"])
+        self.assertEqual(engine.list_trades()[0]["status"], "OPEN")
         target = trade["take_profit"]
         clock += 1000
         market.level_tape.history.append(quote(clock-1, target-.01, target, buy=target))
@@ -242,7 +257,9 @@ class LevelHoldTests(TestCase):
         closed, = engine.list_trades()
         self.assertEqual(closed["close_reason"], "TP")
         self.assertEqual(closed["exit_price"], target)
-        self.assertAlmostEqual(closed["fees"], (limit+target)*closed["quantity"]*.0002)
+        self.assertAlmostEqual(closed["fees"], trade["fees"]+target*closed["quantity"]*.0002)
+        self.assertEqual(app.post(path, {})["status"], "CLOSED")
+        self.assertEqual(len(engine.list_trades()), 1)
         self.assertGreaterEqual(closed["pnl_net"], 3*trade["risk_usdt"]-1e-10)
         self.assertAlmostEqual(closed["pnl_net"], posted["cost_preview"]["net_at_target_usdt"])
         self.assertAlmostEqual(engine.capital_view()["current_balance_usdt"], 50+closed["pnl_net"])
@@ -263,14 +280,8 @@ class LevelHoldTests(TestCase):
         engine.tick()
         signal, = engine.list_signals()
         self.assertEqual(signal["expires_at"], end)
-        self.assertEqual(engine.confirm_entry(signal["id"])["limit_state"], "QUEUED")
-        clock += 30_000
-        engine.tick()
-        order = engine.signal(signal["id"])
-        self.assertEqual(order["expires_at"], end)
-        limit = order["entry_low"]
-        market.level_tape.history.extend(quote(at, limit, limit+.02) for at in range(clock+1999, end-1, 1000))
-        market.level_tape.history.append(quote(end-1, limit-.02, limit, sell=limit-.01))
+        clock = end-1
+        limit = engine.confirm_entry(signal["id"])["entry_price"]
         clock = end
         engine.tick()
         self.assertEqual(engine.session(session["id"])["status"], "STOPPED")
@@ -285,7 +296,7 @@ class LevelHoldTests(TestCase):
         self.assertEqual(closed["close_reason"], "TIME")
         self.assertEqual(engine.session(session["id"])["status"], "STOPPED")
 
-    def test_unfilled_limit_expires_with_a_reason_and_releases_the_reserve(self):
+    def test_unconfirmed_signal_expires_without_a_trade_or_reserve(self):
         clock = DAY+3_600_000
         market = FixtureMarket()
         engine = Engine(market, ":memory:", level_hold.LevelHoldStrategy(), clock_ms=lambda: clock,
@@ -296,19 +307,44 @@ class LevelHoldTests(TestCase):
         market.level_tape.current = quote(clock)
         engine.tick()
         signal, = engine.list_signals()
-        engine.confirm_entry(signal["id"])
-        clock += 30_000
+        clock = signal["expires_at"]
         engine.tick()
-        order = engine.signal(signal["id"])
-        self.assertGreater(engine.capital_view()["reserved_usdt"], 0)
-        market.level_tape.history.extend(quote(at) for at in range(clock+1999, order["expires_at"], 1000))
-        clock = order["expires_at"]
-        engine.tick()
+        with self.assertRaisesRegex(ValueError, "недействителен"):
+            engine.confirm_entry(signal["id"])
         expired = engine.signal(signal["id"])
         self.assertEqual(expired["status"], "EXPIRED")
-        self.assertIn("Лимит истёк без входа", expired["reason"])
+        self.assertFalse(expired["user_confirmed"])
         self.assertEqual(engine.list_trades(), [])
         self.assertEqual(engine.capital_view()["reserved_usdt"], 0)
+
+    def test_short_market_entry_uses_bid_and_charges_taker_on_stop(self):
+        from unittest.mock import patch
+        clock = DAY+3_600_000
+        market = FixtureMarket()
+        engine = Engine(market, ":memory:", level_hold.LevelHoldStrategy(), clock_ms=lambda: clock,
+                        strategy_factories={level_hold.PROFILE: level_hold.LevelHoldStrategy}, capital=CapitalSettings())
+        self.addCleanup(engine.close)
+        engine.start_session()
+        market.level_tape.history = list(signal_tape(clock-1))
+        market.level_tape.current = quote(clock)
+        idea = level_hold.detect(market.level_tape.history, clock-1)
+        with patch.object(level_hold, "detect", return_value={**idea, "direction": -1}):
+            engine.tick()
+        signal, = engine.list_signals()
+        market.level_tape.current = {**quote(clock), "bid_size": .42}
+        trade = engine.confirm_entry(signal["id"])
+        self.assertEqual(trade["action"], "SHORT")
+        self.assertEqual(trade["quantity"], .42)
+        self.assertAlmostEqual(trade["entry_price"], 100.01*.9999)
+        self.assertAlmostEqual(trade["fees"], trade["notional"]*.00055)
+        self.assertGreaterEqual(trade["reward_risk"], 3)
+        stop = trade["stop_loss"]
+        clock += 2000
+        market.level_tape.history.append(quote(clock-1, stop-.02, stop))
+        engine.tick()
+        closed, = engine.list_trades()
+        self.assertEqual(closed["close_reason"], "SL")
+        self.assertAlmostEqual(closed["pnl_net"], -trade["risk_usdt"])
 
     def test_profit_exit_after_30_minutes_requires_a_fresh_net_gain(self):
         examples = (
@@ -351,6 +387,46 @@ class LevelHoldTests(TestCase):
                 self.assertEqual(closed["closed_at"], clock)
                 self.assertGreater(closed["pnl_net"], 0)
                 self.assertEqual(len(engine.closed_trade_events(0)), 1)
+
+    def test_market_confirmation_is_atomic_and_survives_restart(self):
+        from unittest.mock import patch
+        clock = DAY+3_600_000
+        market = FixtureMarket()
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/"journal.sqlite3"
+
+            def open_engine():
+                return Engine(market, path, level_hold.LevelHoldStrategy(), clock_ms=lambda: clock,
+                              strategy_factories={level_hold.PROFILE: level_hold.LevelHoldStrategy},
+                              capital=CapitalSettings())
+
+            engine = open_engine()
+            try:
+                session = engine.start_session()
+                market.level_tape.history = list(signal_tape(clock-1))
+                market.level_tape.current = quote(clock)
+                engine.tick()
+                signal, = engine.list_signals()
+                with patch.object(engine, "_open_trade", side_effect=ValueError("test rollback")):
+                    with self.assertRaisesRegex(ValueError, "test rollback"):
+                        engine.confirm_entry(signal["id"])
+                self.assertEqual(engine.signal(signal["id"]), signal)
+                self.assertEqual(engine.list_trades(), [])
+                opened = engine.confirm_entry(signal["id"])
+                available = engine.paper.available()
+            finally:
+                engine.close()
+            clock += 91_000
+            engine = open_engine()
+            try:
+                engine.tick()
+                self.assertEqual(engine.status()["session"]["id"], session["id"])
+                self.assertEqual(engine.confirm_entry(signal["id"])["id"], opened["id"])
+                self.assertEqual(len(engine.open_trades()), 1)
+                self.assertEqual(engine.paper.available(), available)
+                self.assertEqual(engine.signal(signal["id"])["status"], "CONFIRMED")
+            finally:
+                engine.close()
 
     def test_daily_cap_survives_restart_and_resets_at_utc_midnight(self):
         clock = DAY+3_600_000

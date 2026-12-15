@@ -424,5 +424,5 @@ export function createMiniTrading(request, refreshDashboard, loadPreference, sav
     });
   });
   renderLevels();
-  return { selectSymbol, update, markStale, expireQuote, prepareSignal };
+  return { selectSymbol, update, markStale, expireQuote, prepareSignal, renderItems };
 }

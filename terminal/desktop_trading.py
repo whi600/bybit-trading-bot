@@ -316,15 +316,17 @@ class TradingPage(QScrollArea):
         self.contract.setCurrentIndex(index)
         values = signal.get("copy_values") or {}
         if all(values.get(key) for key in ("entry", "quantity", "stop", "target")):
-            self.kind.setCurrentIndex(self.kind.findData("LIMIT"))
+            market = signal.get("entry_kind") == "MARKET"
+            self.kind.setCurrentIndex(self.kind.findData("MARKET" if market else "LIMIT"))
             self.units.setCurrentIndex(self.units.findData("COIN"))
             self.apply_leverage(signal["leverage"])
             self.suggest_amount = False
             self.amount.setText(values["quantity"])
-            self.limit_price.setText(values["entry"])
+            self.limit_price.setText("" if market else values["entry"])
             self.stop.setText(values["stop"])
             self.target.setText(values["target"])
-            self._message(f"Подготовлен лимитный вход · {signal['symbol']} {signal['action']}")
+            kind = "рыночный" if market else "лимитный"
+            self._message(f"Подготовлен {kind} вход · {signal['symbol']} {signal['action']}")
         return True
 
     def _pick_price(self, table_widget, row):

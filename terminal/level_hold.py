@@ -43,6 +43,7 @@ class TapeState:
     sell: float = 0.
     highest_buy: float = 0.
     lowest_sell: float | None = None
+    after_entry: dict | None = None
 
 
 class LevelTape:
@@ -100,7 +101,10 @@ class LevelTape:
                                      bid_low=state.low_bid or quote["bid"], ask_high=state.high_ask or quote["ask"],
                                      buy=state.buy, sell=state.sell, highest_buy=state.highest_buy,
                                      lowest_sell=state.lowest_sell)
+                        if state.after_entry and state.after_entry["opened_at"]//1000 == slot:
+                            quote["after_entry"] = state.after_entry
                         state.history.append(quote)
+                    state.after_entry = None
                     state.low_bid = state.high_ask = state.lowest_sell = None
                     state.buy = state.sell = state.highest_buy = 0.
             self.second = second
@@ -133,6 +137,9 @@ class LevelTape:
                               "bid_size": bq, "ask_size": aq}
                 state.low_bid = min(bid, state.low_bid or bid)
                 state.high_ask = max(ask, state.high_ask or ask)
+                if part := state.after_entry:
+                    part["bid_low"] = min(bid, part["bid_low"])
+                    part["ask_high"] = max(ask, part["ask_high"])
             elif kind == "publicTrade":
                 for item in data:
                     deal_id = item.get("i")
@@ -155,6 +162,11 @@ class LevelTape:
                     else:
                         state.sell += value
                         state.lowest_sell = min(price, state.lowest_sell or price)
+                    if (part := state.after_entry) and int(item["T"]) >= part["opened_at"]:
+                        if item["S"] == "Buy":
+                            part["highest_buy"] = max(part["highest_buy"], price)
+                        else:
+                            part["lowest_sell"] = min(part["lowest_sell"] or price, price)
             elif kind == "tickers":
                 if payload["type"] == "snapshot":
                     state.ticker = {}
@@ -168,8 +180,24 @@ class LevelTape:
 
     def snapshot(self, symbol, now):
         with self.lock:
-            quote = self._quote(self.states[symbol], now)
+            state = self.states[symbol]
+            quote = self._quote(state, now)
+            if quote and self.second == now//1000:
+                # The last incomplete second isn't in quotes() yet.
+                quote.update(bid_low=state.low_bid or quote["bid"], ask_high=state.high_ask or quote["ask"])
             return quote or {"symbol": symbol, "source": "bybit", "fresh": False}
+
+    def snapshot_for_entry(self, symbol, now):
+        # Split only the fill second for exits. Keep the complete bucket for detection.
+        with self.lock:
+            self.advance(now)
+            quote = self.snapshot(symbol, now)
+            if quote["fresh"]:
+                self.states[symbol].after_entry = {
+                    "opened_at": now, "bid_low": quote["bid"], "ask_high": quote["ask"],
+                    "highest_buy": 0., "lowest_sell": None,
+                }
+            return quote
 
     def quotes(self, symbol, first, until):
         with self.lock:
@@ -246,7 +274,7 @@ def round_tick(value, tick, *, up):
     return (value/tick).to_integral_value(rounding=ROUND_CEILING if up else ROUND_FLOOR)*tick
 
 
-def levels(idea, quote, lot, equity, leverage):
+def levels(idea, quote, lot, equity, leverage, *, market_entry=False):
     side = idea["direction"]
     bid, ask = (Decimal(str(quote[k])) for k in ("bid", "ask"))
     mid = (bid+ask)/2
@@ -257,12 +285,18 @@ def levels(idea, quote, lot, equity, leverage):
     tick = lot.price_step
     if not tick:
         raise ValueError("Ожидаем шаг цены Bybit")
-    entry = bid if side == 1 else ask
+    # The independent shadow study still models the original post-only order.
+    if market_entry:
+        entry = (ask if side == 1 else bid)*(1+side*SLIPPAGE)
+        entry_fee = TAKER
+    else:
+        entry = bid if side == 1 else ask
+        entry_fee = MAKER
     stop = round_tick(entry*(1-side*STOP), tick, up=side < 0)
     stop_fill = stop*(1-side*SLIPPAGE)
-    loss_per_coin = side*(entry-stop_fill) + MAKER*entry + TAKER*stop_fill
-    target = round_tick((side*entry+MAKER*entry+3*loss_per_coin)/(side-MAKER), tick, up=side > 0)
-    per_coin = entry*(1/Decimal(leverage)+MAKER+TAKER)
+    loss_per_coin = side*(entry-stop_fill) + entry_fee*entry + TAKER*stop_fill
+    target = round_tick((side*entry+entry_fee*entry+3*loss_per_coin)/(side-MAKER), tick, up=side > 0)
+    per_coin = entry*(1/Decimal(leverage)+entry_fee+TAKER)
     cap = min(Decimal("0.50"), equity/100)
     depth = Decimal(str(quote["ask_size" if side == 1 else "bid_size"]))
     size = lot.bound(min(equity*Decimal("0.98")/per_coin, cap/loss_per_coin, depth), entry, leverage)
@@ -288,6 +322,6 @@ def stop_touched(quote, stop, side):
 class LevelHoldStrategy:
     strategy_id = execution_profile = PROFILE
     name = "Python · удержание уровня"
-    knowledge_version = "level-hold-tape-v2"
+    knowledge_version = "level-hold-market-v3"
     holding_seconds = 90*60
     session_seconds = 3*60*60
