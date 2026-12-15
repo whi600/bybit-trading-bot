@@ -1,0 +1,5 @@
+{
+  "framework": "generic",
+  "buildCommand": "node deploy/layero/build.mjs",
+  "outputDirectory": "layero-dist"
+}

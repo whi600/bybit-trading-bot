@@ -1,0 +1,30 @@
+services:
+  terminal:
+    build: .
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Задай токен бота в .env}
+      TRADING_API_ORIGIN: https://${TRADING_API_HOST:?Задай домен API в .env}
+      TRADING_WEB_ORIGIN: ${TRADING_WEB_ORIGIN:-}
+      TZ: Asia/Yekaterinburg
+    volumes:
+      - terminal-data:/app/data
+    restart: unless-stopped
+    stop_grace_period: 35s
+
+  proxy:
+    image: docker.io/library/caddy:2-alpine
+    environment:
+      TRADING_API_HOST: ${TRADING_API_HOST:?Задай домен API в .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  terminal-data:
+  caddy-data:
+  caddy-config:

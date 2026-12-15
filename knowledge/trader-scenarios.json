@@ -1,0 +1,22 @@
+{
+  "version": "trader-scenarios-v1",
+  "cards": {
+    "breakout": {
+      "title": "Пробой диапазона",
+      "principle": "Отдельно определяем уровень по предыдущим свечам и ждём закрытия за уровнем. Оцениваем удержание по цене, по которой можно выйти, расстояние от уровня и объём. Когда цена уже далеко, пропускаем вход.",
+      "sources": [
+        {"author": "Adam Grimes", "title": "Pattern Development in the GBP", "url": "https://www.adamhgrimes.com/pattern-development-in-the-gbp/", "example": "Два отката после пробоя уровня в британском фунте, при которых первый удержался, а второй показал угрозу продолжению движения."},
+        {"author": "CME Group", "title": "Support and Resistance", "url": "https://www.cmegroup.com/education/courses/trading-and-analysis/support-and-resistance", "example": "Предыдущие экстремумы служат ориентирами для уровней."},
+        {"author": "Adam Grimes", "title": "Patterns, Context, and a Clean Long in the S&P", "url": "https://www.adamhgrimes.com/patterns-context-and-a-clean-long-in-the-s-p/", "example": "Разбор августовского сценария по индексным фьючерсам 2025 года с уточнением фактически исполненного контракта Russell 2000."}
+      ]
+    },
+    "failed_breakout": {
+      "title": "Ложный пробой с возвратом",
+      "principle": "При выходе за прежний экстремум и закрытии обратно в диапазоне проверяем возможность входа в противоположном направлении. Отмена входа при повторном выходе за уровень, стоп за экстремумом сигнальной свечи.",
+      "sources": [
+        {"author": "Adam Grimes", "title": "The Failure Test", "url": "https://www.adamhgrimes.com/failure-test-2/", "example": "Короткая позиция после возврата под сопротивление с защитой над новым максимумом."},
+        {"author": "SMB Capital", "title": "SMB Trade of the Week: Failed Breakout (CMCSA)", "url": "https://www.smbtraining.com/blog/smb-trade-of-the-week-failed-breakout-cmcsa", "example": "Разбор неудачного выхода за уровень в CMCSA."}
+      ]
+    }
+  }
+}

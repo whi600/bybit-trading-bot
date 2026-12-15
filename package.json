@@ -1,0 +1,7 @@
+{
+  "name": "torg-assistant",
+  "private": true,
+  "scripts": {
+    "build": "node deploy/layero/build.mjs"
+  }
+}

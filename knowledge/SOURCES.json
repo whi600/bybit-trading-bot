@@ -1,0 +1,165 @@
+{
+  "downloaded_on": "2026-11-19",
+  "files": [
+    {
+      "file": "knowledge/sources/bybit/rest-kline.mdx",
+      "repository": "bybit-exchange/docs",
+      "revision": "e39367887e2dca58cd5257bf9c6231ce96be173b",
+      "upstream_path": "docs/v5/market/kline.mdx",
+      "git_blob_sha1": "56a317418aa65981027968a1090a35650df65784",
+      "sha256": "221c9d628ca2a143a5382b29781b90a5992d512ecc388bf43963d1612c45ea9a",
+      "bytes": 4834,
+      "upstream_url": "https://github.com/bybit-exchange/docs/blob/e39367887e2dca58cd5257bf9c6231ce96be173b/docs/v5/market/kline.mdx"
+    },
+    {
+      "file": "knowledge/sources/bybit/ws-kline.mdx",
+      "repository": "bybit-exchange/docs",
+      "revision": "e39367887e2dca58cd5257bf9c6231ce96be173b",
+      "upstream_path": "docs/v5/websocket/public/kline.mdx",
+      "git_blob_sha1": "bf00a6f42509199f7256146a4e149b453952de91",
+      "sha256": "012ff03d58e65a4cd6d24781c5808d8c0b0c9d22f536936a951b27fb04bd2128",
+      "bytes": 2007,
+      "upstream_url": "https://github.com/bybit-exchange/docs/blob/e39367887e2dca58cd5257bf9c6231ce96be173b/docs/v5/websocket/public/kline.mdx"
+    },
+    {
+      "file": "knowledge/sources/bybit/ws-orderbook.mdx",
+      "repository": "bybit-exchange/docs",
+      "revision": "e39367887e2dca58cd5257bf9c6231ce96be173b",
+      "upstream_path": "docs/v5/websocket/public/orderbook.mdx",
+      "git_blob_sha1": "f2a5bb35a684cb9aa1ffb78b6875116d25744e18",
+      "sha256": "8f1e84531837badc26e15dfec82fbf1fe16a964abcf94c7d322d25c0d8930874",
+      "bytes": 6379,
+      "upstream_url": "https://github.com/bybit-exchange/docs/blob/e39367887e2dca58cd5257bf9c6231ce96be173b/docs/v5/websocket/public/orderbook.mdx"
+    },
+    {
+      "file": "knowledge/sources/bybit/ws-trades.mdx",
+      "repository": "bybit-exchange/docs",
+      "revision": "e39367887e2dca58cd5257bf9c6231ce96be173b",
+      "upstream_path": "docs/v5/websocket/public/trade.mdx",
+      "git_blob_sha1": "444eefe0010ff32973f4353863ae49c8e383844c",
+      "sha256": "1b1bc5a51a975311808c87f1f413090e95a2b3a64407e56b5369217a0d585ee1",
+      "bytes": 2293,
+      "upstream_url": "https://github.com/bybit-exchange/docs/blob/e39367887e2dca58cd5257bf9c6231ce96be173b/docs/v5/websocket/public/trade.mdx"
+    },
+    {
+      "file": "knowledge/sources/ta-lib/overlap-studies.md",
+      "repository": "TA-Lib/ta-lib-python",
+      "revision": "c42d29c9862e5884f42bf92d2e5a98018a9839f0",
+      "upstream_path": "docs/func_groups/overlap_studies.md",
+      "git_blob_sha1": "2748e360eee40bb5e31ffa2853e49bfad1552d7f",
+      "sha256": "af09b7fd53f7ffa55a3e5e619d9c536800a7b4938ed5daaf507e696a209450a7",
+      "bytes": 4416,
+      "upstream_url": "https://github.com/TA-Lib/ta-lib-python/blob/c42d29c9862e5884f42bf92d2e5a98018a9839f0/docs/func_groups/overlap_studies.md"
+    },
+    {
+      "file": "knowledge/sources/ta-lib/momentum-indicators.md",
+      "repository": "TA-Lib/ta-lib-python",
+      "revision": "c42d29c9862e5884f42bf92d2e5a98018a9839f0",
+      "upstream_path": "docs/func_groups/momentum_indicators.md",
+      "git_blob_sha1": "a7708c39c4c985b7d28c6becc2707b9a134cee60",
+      "sha256": "20f934e3f23c786bde397e560282ff03f781a50ca1624db3c63ec7fb9641ce28",
+      "bytes": 7859,
+      "upstream_url": "https://github.com/TA-Lib/ta-lib-python/blob/c42d29c9862e5884f42bf92d2e5a98018a9839f0/docs/func_groups/momentum_indicators.md"
+    },
+    {
+      "file": "knowledge/sources/ta-lib/volatility-indicators.md",
+      "repository": "TA-Lib/ta-lib-python",
+      "revision": "c42d29c9862e5884f42bf92d2e5a98018a9839f0",
+      "upstream_path": "docs/func_groups/volatility_indicators.md",
+      "git_blob_sha1": "1e0cc3b24b2283f002d748c117ad2f8112bb93ff",
+      "sha256": "548e6f71b2868348f53f6356699555c6bc9c2f8a26b805e58c1c46348ca06874",
+      "bytes": 1410,
+      "upstream_url": "https://github.com/TA-Lib/ta-lib-python/blob/c42d29c9862e5884f42bf92d2e5a98018a9839f0/docs/func_groups/volatility_indicators.md"
+    },
+    {
+      "file": "knowledge/sources/ta-lib/LICENSE",
+      "repository": "TA-Lib/ta-lib-python",
+      "revision": "c42d29c9862e5884f42bf92d2e5a98018a9839f0",
+      "upstream_path": "LICENSE",
+      "git_blob_sha1": "bac52bae9c40e69c198372b87b7e22b410c06b64",
+      "sha256": "78dbb65a3526ca5cf3c9eb8a0648d6293651ca40f6d414a626b45ef2406ae5d0",
+      "bytes": 1269,
+      "upstream_url": "https://github.com/TA-Lib/ta-lib-python/blob/c42d29c9862e5884f42bf92d2e5a98018a9839f0/LICENSE"
+    },
+    {
+      "file": "knowledge/sources/ta-lib/COPYRIGHT",
+      "repository": "TA-Lib/ta-lib-python",
+      "revision": "c42d29c9862e5884f42bf92d2e5a98018a9839f0",
+      "upstream_path": "COPYRIGHT",
+      "git_blob_sha1": "8aa18b0bc98301135e9262c68ebc65e0e98013e7",
+      "sha256": "e75a0e1fe36190063aba8eb9076962ff31c5d71d540c002a5c47b0e65415c3bf",
+      "bytes": 163,
+      "upstream_url": "https://github.com/TA-Lib/ta-lib-python/blob/c42d29c9862e5884f42bf92d2e5a98018a9839f0/COPYRIGHT"
+    },
+    {
+      "file": "knowledge/sources/freqtrade/lookahead-analysis.md",
+      "repository": "freqtrade/freqtrade",
+      "revision": "1903a866db6a4d0dd15eead0de3c3d3637050e47",
+      "upstream_path": "docs/lookahead-analysis.md",
+      "git_blob_sha1": "248fce7636865827e53f002579a02d166d1315b0",
+      "sha256": "49c0cc7f34f5aa071827366d0fe28af765a2fe7a91f823548d33687bf5b633b9",
+      "bytes": 7801,
+      "upstream_url": "https://github.com/freqtrade/freqtrade/blob/1903a866db6a4d0dd15eead0de3c3d3637050e47/docs/lookahead-analysis.md"
+    },
+    {
+      "file": "knowledge/sources/freqtrade/backtesting.md",
+      "repository": "freqtrade/freqtrade",
+      "revision": "1903a866db6a4d0dd15eead0de3c3d3637050e47",
+      "upstream_path": "docs/backtesting.md",
+      "git_blob_sha1": "c47de396df0f891f6ebea19322703b4fa27d62fc",
+      "sha256": "dc74cad035e679e4f361fe4c7cff4c8dd2dd62f534c39f7b5b012d307dee7fd9",
+      "bytes": 57906,
+      "upstream_url": "https://github.com/freqtrade/freqtrade/blob/1903a866db6a4d0dd15eead0de3c3d3637050e47/docs/backtesting.md"
+    },
+    {
+      "file": "knowledge/sources/freqtrade/LICENSE",
+      "repository": "freqtrade/freqtrade",
+      "revision": "1903a866db6a4d0dd15eead0de3c3d3637050e47",
+      "upstream_path": "LICENSE",
+      "git_blob_sha1": "9cecc1d4669ee8af2ca727a5d8cde10cd8b2d7cc",
+      "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+      "bytes": 35141,
+      "upstream_url": "https://github.com/freqtrade/freqtrade/blob/1903a866db6a4d0dd15eead0de3c3d3637050e47/LICENSE"
+    },
+    {
+      "file": "reference-tools/bybit-data-downloader/README.md",
+      "repository": "Anton495/bybit-data-downloader",
+      "revision": "e880fe4f05ea6a584b642c9df9f80346ec7a4803",
+      "upstream_path": "README.md",
+      "git_blob_sha1": "68c1cbb0ebf1f13edc8c3451c2b6b1af9be6032d",
+      "sha256": "54be438f12c3a7630e03db2e54251c22147795102e8bf55c048a843ddcebda9a",
+      "bytes": 17400,
+      "upstream_url": "https://github.com/Anton495/bybit-data-downloader/blob/e880fe4f05ea6a584b642c9df9f80346ec7a4803/README.md"
+    },
+    {
+      "file": "reference-tools/bybit-data-downloader/bybit_futures_trades.py",
+      "repository": "Anton495/bybit-data-downloader",
+      "revision": "e880fe4f05ea6a584b642c9df9f80346ec7a4803",
+      "upstream_path": "bybit_futures_trades.py",
+      "git_blob_sha1": "9c6c675c490b469479d85d1eab415c20c86c923b",
+      "sha256": "cfe9c797c97bd7a40cf2144391bf105c5d026f32db41f0c286d77974f06ffb5d",
+      "bytes": 24514,
+      "upstream_url": "https://github.com/Anton495/bybit-data-downloader/blob/e880fe4f05ea6a584b642c9df9f80346ec7a4803/bybit_futures_trades.py"
+    },
+    {
+      "file": "reference-tools/bybit-data-downloader/bybit_futures_orderbook.py",
+      "repository": "Anton495/bybit-data-downloader",
+      "revision": "e880fe4f05ea6a584b642c9df9f80346ec7a4803",
+      "upstream_path": "bybit_futures_orderbook.py",
+      "git_blob_sha1": "8aac55f83d5413dd716e24e097ac5c9866234f5b",
+      "sha256": "84b00b5b8da028cf599483795a0f61d8a7b1f2f6586c5888ea4c2eb33d994073",
+      "bytes": 27198,
+      "upstream_url": "https://github.com/Anton495/bybit-data-downloader/blob/e880fe4f05ea6a584b642c9df9f80346ec7a4803/bybit_futures_orderbook.py"
+    },
+    {
+      "file": "reference-tools/bybit-data-downloader/LICENSE",
+      "repository": "Anton495/bybit-data-downloader",
+      "revision": "e880fe4f05ea6a584b642c9df9f80346ec7a4803",
+      "upstream_path": "LICENSE",
+      "git_blob_sha1": "fdda2d2105e7dc7fba56d91519087bcee47ae9d3",
+      "sha256": "5b108faadc66008d775d4789ee22333da4e0aaa4e2c26f0150481dbe4e45a37b",
+      "bytes": 1085,
+      "upstream_url": "https://github.com/Anton495/bybit-data-downloader/blob/e880fe4f05ea6a584b642c9df9f80346ec7a4803/LICENSE"
+    }
+  ]
+}

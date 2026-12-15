@@ -1,0 +1,71 @@
+[
+  {
+    "id":"BYBIT_TRADES_BTC", "priority":"P0", "class":"raw_tick_trades", "asset":"BTCUSDT linear", "source":"Bybit public archive", "url":"https://public.bybit.com/trading/BTCUSDT/", "verified":"2026-11-19", "first_seen":"2020-03-25", "latest_confirmed":"2026-11-18", "granularity":"individual trades", "fields":"timestamp,symbol,side,size,price,tickDirection,trdMatchID,notional", "purpose":"trade bars, orderflow, 5-minute point-in-time labels", "caveat":"archive large; check individual file formats and timestamps; not quotes or executions"
+  },
+  {
+    "id":"BYBIT_TRADES_ETH", "priority":"P0", "class":"raw_tick_trades", "asset":"ETHUSDT linear", "source":"Bybit public archive", "url":"https://public.bybit.com/trading/ETHUSDT/", "verified":"2026-11-19", "first_seen":"2020-10-21", "latest_confirmed":"2026-11-18", "granularity":"individual trades", "fields":"timestamp,symbol,side,size,price,tickDirection,trdMatchID,notional", "purpose":"same as BTC, independently validated", "caveat":"archive large; excludes live state and full order book"
+  },
+  {
+    "id":"BYBIT_BOOK_BTC", "priority":"P0", "class":"orderbook_l2", "asset":"BTCUSDT linear", "source":"Bybit data CDN quote-saver", "url":"https://quote-saver.bycsi.com/orderbook/linear/BTCUSDT/", "verified":"2026-11-19", "first_seen":"2023-01-18", "latest_confirmed":"2026-11-18", "granularity":"snapshots + deltas", "fields":"price levels, sizes, sequence, timestamps", "purpose":"spread, depth, imbalance, replay, realistic bid/ask", "caveat":"ob500 vs ob200 naming/level change; large zip files; reconstruct and validate sequence"
+  },
+  {
+    "id":"BYBIT_BOOK_ETH", "priority":"P0", "class":"orderbook_l2", "asset":"ETHUSDT linear", "source":"Bybit data CDN quote-saver", "url":"https://quote-saver.bycsi.com/orderbook/linear/ETHUSDT/", "verified":"2026-11-19", "first_seen":"2023-01-18", "latest_confirmed":"2026-11-18", "granularity":"snapshots + deltas", "fields":"price levels, sizes, sequence, timestamps", "purpose":"same as BTC", "caveat":"depth and archive size vary over time"
+  },
+  {
+    "id":"BYBIT_KLINE_API", "priority":"P0", "class":"candles_ohlcv", "asset":"BTCUSDT & ETHUSDT linear", "source":"Bybit V5 official API", "url":"https://bybit-exchange.github.io/docs/v5/market/kline", "verified":"2026-11-19", "granularity":"1m,3m,5m,...", "fields":"startTime,O,H,L,C,volume,turnover", "purpose":"easy baseline and chart display", "caveat":"reverse chronological; up to 1000/page; open candle close is NOT finalized"
+  },
+  {
+    "id":"BYBIT_MARK_KLINE", "priority":"P1", "class":"mark_price_candles", "source":"Bybit V5 official API", "url":"https://bybit-exchange.github.io/docs/v5/market/mark-kline", "verified":"2026-11-19", "purpose":"mark-vs-traded price, liquidation risk", "caveat":"not the executable last-trade price"
+  },
+  {
+    "id":"BYBIT_INDEX_KLINE", "priority":"P1", "class":"index_price_candles", "source":"Bybit V5 official API", "url":"https://bybit-exchange.github.io/docs/v5/market/index-kline", "verified":"2026-11-19", "purpose":"basis and dislocations", "caveat":"index is not the order execution price"
+  },
+  {
+    "id":"BYBIT_OI", "priority":"P1", "class":"open_interest", "source":"Bybit V5 official API", "url":"https://bybit-exchange.github.io/docs/v5/market/open-interest", "verified":"2026-11-19", "granularity":"5min+", "purpose":"position build-up/unwind", "caveat":"reporting lag; open interest total both sides; instrument-unit differences"
+  },
+  {
+    "id":"BYBIT_LONGSHORT", "priority":"P2", "class":"account_ratio", "source":"Bybit V5 official API", "url":"https://bybit-exchange.github.io/docs/v5/market/long-short-ratio", "verified":"2026-11-19", "granularity":"5min+", "purpose":"position-holder sentiment context", "caveat":"proportion of accounts, not notional contract volume"
+  },
+  {
+    "id":"BYBIT_FUNDING", "priority":"P1", "class":"funding_settlements", "source":"Bybit V5 official API", "url":"https://bybit-exchange.github.io/docs/v5/market/history-fund-rate", "verified":"2026-11-19", "purpose":"funding events, regime feature and applicable trade costs", "caveat":"historical settled rate must be as-of aligned; not charged each five minutes"
+  },
+  {
+    "id":"BYBIT_WS_TRADES", "priority":"P0", "class":"live_public_trades", "source":"Bybit V5 official WebSocket", "url":"https://bybit-exchange.github.io/docs/v5/websocket/public/trade", "verified":"2026-11-19", "purpose":"real time aggregated trade pressure", "caveat":"save receive timestamp and dedup trade ids"
+  },
+  {
+    "id":"BYBIT_WS_ORDERBOOK", "priority":"P0", "class":"live_l2_orderbook", "source":"Bybit V5 official WebSocket", "url":"https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook", "verified":"2026-11-19", "purpose":"real time spread, depth, liquidity", "caveat":"snapshot/delta reconstruction, resets, sequence continuity"
+  },
+  {
+    "id":"BYBIT_WS_LIQ", "priority":"P2", "class":"liquidation_events", "source":"Bybit V5 official WebSocket", "url":"https://bybit-exchange.github.io/docs/v5/websocket/public/all-liquidation", "verified":"2026-11-19", "purpose":"forced liquidation clusters", "caveat":"Buy represents a liquidated long position; stream available only live unless historical provider"
+  },
+  {
+    "id":"BYBIT_INSTRUMENT", "priority":"P0", "class":"contract_specs", "source":"Bybit V5 official API", "url":"https://bybit-exchange.github.io/docs/v5/market/instrument", "verified":"2026-11-19", "purpose":"tick size, qty step, min notional, leverage/risk constraints", "caveat":"current instrument specs may not apply historically"
+  },
+  {
+    "id":"BYBIT_FEES", "priority":"P0", "class":"fee_rules", "source":"Bybit official Help Center", "url":"https://www.bybit.com/en/help-center/article/Trading-Fee-Structure", "verified":"2026-11-19", "last_updated":"2026-11-05", "purpose":"net PnL and thresholds", "caveat":"region/account/VIP/market zone can differ; use user's own fee rate for execution"
+  },
+  {
+    "id":"BINANCE_VISION", "priority":"P2", "class":"cross_exchange_archive", "source":"Binance public data", "url":"https://data.binance.vision/", "verified":"2026-11-19", "purpose":"cross-venue price/volume context and robustness test", "caveat":"must retain venue label; no future values"
+  },
+  {
+    "id":"TARDIS", "priority":"P2", "class":"commercial_tick_archive", "source":"Tardis.dev", "url":"https://tardis.dev/", "verified":"2026-11-19", "purpose":"additional normalized tick/book/liquidation historical streams", "caveat":"access/pricing/license/coverage to be checked before ordering"
+  },
+  {
+    "id":"NAUTILUS_BYBIT", "priority":"P1", "class":"research_code_tutorial", "source":"NautilusTrader official tutorial", "url":"https://nautilustrader.io/docs/latest/tutorials/backtest_orderbook_bybit/", "verified":"2026-11-19", "purpose":"historical orderbook replay for Bybit", "caveat":"tutorial explicitly says its sample imbalance strategy has no edge"
+  },
+  {
+    "id":"SKLEARN_TSS", "priority":"P0", "class":"validation_method", "source":"scikit-learn official docs", "url":"https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html", "verified":"2026-11-19", "purpose":"chronological cross-validation with gap", "caveat":"gap must reflect label and execution horizons"
+  },
+  {
+    "id":"HFTBACKTEST", "priority":"P1", "class":"execution_simulator", "source":"hftbacktest documentation", "url":"https://hft.readthedocs.io/en/latest/", "verified":"2026-11-19", "purpose":"order book replay, fill and queue models", "caveat":"simplified fills, no price impact model by default"
+  },
+  {
+    "id":"CONT_OFI", "priority":"P1", "class":"academic_research", "source":"Cont, Kukanov, Stoikov (2014)", "url":"https://arxiv.org/abs/1011.6402", "verified":"2026-11-19", "purpose":"order flow imbalance feature motivation", "caveat":"equities evidence, must validate for crypto"
+  },
+  {
+    "id":"QWEN36", "priority":"P1", "class":"model_docs", "source":"Qwen official model", "url":"https://huggingface.co/Qwen/Qwen3.6-27B", "verified":"2026-11-19", "purpose":"Russian explanation agent and LoRA use", "caveat":"LLM is not a statistically validated predictor of five-minute direction"
+  },
+  {
+    "id":"PEFT", "priority":"P1", "class":"training_docs", "source":"Hugging Face PEFT documentation", "url":"https://huggingface.co/docs/trl/peft_integration", "verified":"2026-11-19", "purpose":"LoRA/QLoRA supervised training", "caveat":"train only on chronological training partition; don't leak future labels into prompts"
+  }
+]

@@ -1,0 +1,134 @@
+[
+  {
+    "id": "data-fresh",
+    "tags": ["freshness", "candles"],
+    "text": "Снимок содержит свежесть котировки и возраст данных. Неподтверждённая свеча ещё меняется. Судить о завершившемся движении можно по закрытым свечам и наблюдениям, которые уже получены к моменту решения.",
+    "source": "https://github.com/bybit-exchange/docs/blob/e39367887e2dca58cd5257bf9c6231ce96be173b/docs/v5/websocket/public/kline.mdx"
+  },
+  {
+    "id": "book-spread",
+    "tags": ["spread", "liquidity", "costs"],
+    "text": "Bid — лучшая заявка на покупку, ask — лучшая заявка на продажу. Рыночная покупка начинается с ask, продажа — с bid, если доступен объём. Последняя сделка может отличаться от обеих цен. Широкий спред увеличивает издержки у LONG и SHORT.",
+    "source": "https://github.com/bybit-exchange/docs/blob/e39367887e2dca58cd5257bf9c6231ce96be173b/docs/v5/websocket/public/orderbook.mdx"
+  },
+  {
+    "id": "trend-ema",
+    "tags": ["trend", "ema", "breakout"],
+    "text": "EMA — средняя цена с большим весом у недавних наблюдений. Если EMA 9 выше EMA 21, это признак восходящего недавнего движения. В узком боковике средние могут часто меняться местами. Проверяй согласованность с пятиминутным изменением цены.",
+    "source": "https://github.com/TA-Lib/ta-lib-python/blob/c42d29c9862e5884f42bf92d2e5a98018a9839f0/docs/func_groups/overlap_studies.md"
+  },
+  {
+    "id": "momentum-rsi",
+    "tags": ["rsi", "trend", "conflict"],
+    "text": "RSI отражает баланс недавнего роста и падения. Высокий RSI может сохраняться при сильном росте, низкий при сильном падении. Само значение RSI не задаёт момент разворота.",
+    "source": "https://github.com/TA-Lib/ta-lib-python/blob/c42d29c9862e5884f42bf92d2e5a98018a9839f0/docs/func_groups/momentum_indicators.md"
+  },
+  {
+    "id": "volatility-atr",
+    "tags": ["atr", "volatility", "costs"],
+    "text": "ATR оценивает типичный диапазон движения в единицах цены. Он характеризует масштаб колебаний. При тихом рынке небольшое ожидаемое движение может плохо покрывать издержки. При резком движении важно заново проверить цену после анализа.",
+    "source": "https://github.com/TA-Lib/ta-lib-python/blob/c42d29c9862e5884f42bf92d2e5a98018a9839f0/docs/func_groups/volatility_indicators.md"
+  },
+  {
+    "id": "test-causality",
+    "tags": ["history", "candles", "freshness"],
+    "text": "В воспроизведении используй события, полученные к моменту решения. Сохраняй отдельно время биржи и время доступности. Запоздавшее событие нельзя показать модели задним числом. Будущие цены и результат сценария нужны только для оценки, отдельно от признаков.",
+    "source": "https://github.com/freqtrade/freqtrade/blob/1903a866db6a4d0dd15eead0de3c3d3637050e47/docs/lookahead-analysis.md"
+  },
+  {
+    "id": "example-agreement",
+    "tags": ["examples", "backtest"],
+    "text": "Пример для проверки правил проекта: +0,20% за пять минут, EMA 9 выше EMA 21 и котировка свежая. Можно рассмотреть предварительный LONG. Затем проверяются спред и доступная цена входа; при противоречащих признаках допустим WAIT.",
+    "source": "Правила симулятора проекта, составленный пример без исторической разметки"
+  },
+  {
+    "id": "example-conflict",
+    "tags": ["examples", "backtest"],
+    "text": "Пример для проверки правил проекта: цена выросла за пять минут, а EMA 9 осталась ниже EMA 21. Свидетельства расходятся. По этому правилу выбирается WAIT.",
+    "source": "Правила симулятора проекта, составленный пример без исторической разметки"
+  },
+  {
+    "id": "execution-costs",
+    "tags": ["execution", "costs"],
+    "text": "Сравни достижимое движение с полной оценкой издержек входа и выхода. round_trip_cost_bps в снимке включает спред, комиссию и модель проскальзывания. Используй значения из настроек симулятора: ставки зависят от аккаунта, региона и типа исполнения.",
+    "source": "https://www.bybit.com/en/help-center/article/Trading-Fee-Structure"
+  },
+  {
+    "id": "trade-aggressor",
+    "tags": ["takers"],
+    "text": "В ленте публичных сделок Buy и Sell обозначают сторону агрессора. taker_buy_ratio показывает долю объёма агрессивных покупок за минуту. Смотри и на число сделок: крайняя доля при нескольких событиях даёт мало оснований для направления.",
+    "source": "https://bybit-exchange.github.io/docs/v5/websocket/public/trade"
+  },
+  {
+    "id": "book-depth",
+    "tags": ["depth", "liquidity"],
+    "text": "book_imbalance сравнивает объём на пяти ближайших уровнях покупки и продажи. Это текущие заявки, которые могут исчезнуть до исполнения. Перевес стакана полезно сопоставлять со спредом, движением цены и уже совершёнными сделками.",
+    "source": "https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook"
+  },
+  {
+    "id": "mark-index-price",
+    "tags": ["mark-price", "basis", "derivatives"],
+    "text": "Для бессрочного контракта различай последнюю сделку, расчётную mark price и базовый индекс. Mark price используется, в частности, для риска ликвидации. Достижимое исполнение оценивай по bid/ask. У ценового триггера проверяй, какой ряд задан.",
+    "source": "https://www.bybit.com/en/help-center/article/Mark-Price-Calculation-Perpetual-Expiry-Contracts"
+  },
+  {
+    "id": "open-interest",
+    "tags": ["open-interest", "derivatives"],
+    "text": "Открытый интерес измеряет объём открытых позиций. Сверяй единицы инструмента: для линейного BTCUSDT это BTC. Рост OI сам по себе не определяет сторону будущего движения. При исторической оценке учитывай, когда значение стало доступно.",
+    "source": "https://bybit-exchange.github.io/docs/v5/market/open-interest"
+  },
+  {
+    "id": "funding-timing",
+    "tags": ["funding", "derivatives"],
+    "text": "Funding для бессрочного контракта относится к моменту расчёта. Для сценария важны время входа и выхода относительно этого момента. Используй расписание конкретного инструмента и ставку, известную на момент решения.",
+    "source": "https://www.bybit.com/en/help-center/article/Funding-fee-calculation"
+  },
+  {
+    "id": "position-holder-ratio",
+    "tags": ["account-ratio", "derivatives"],
+    "text": "Соотношение LONG/SHORT у Bybit относится к числу держателей позиций по сторонам. Оно даёт контекст настроений, а величина позиции отдельного держателя из этого показателя не видна.",
+    "source": "https://bybit-exchange.github.io/docs/v5/market/long-short-ratio"
+  },
+  {
+    "id": "liquidation-side",
+    "tags": ["liquidations", "derivatives"],
+    "text": "В потоке allLiquidation поле S обозначает сторону ликвидированной позиции. Buy означает ликвидацию LONG. Поле p — цена банкротства. Используй эти события для оценки рыночного стресса с учётом их времени поступления.",
+    "source": "https://bybit-exchange.github.io/docs/v5/websocket/public/all-liquidation"
+  },
+  {
+    "id": "instrument-limits",
+    "tags": ["instrument-specs", "execution-rules"],
+    "text": "Проверяй шаг цены, шаг количества и минимальный номинал по спецификации Bybit для конкретного контракта. Для проверки на истории нужны параметры, действовавшие на дату примера.",
+    "source": "https://bybit-exchange.github.io/docs/v5/market/instrument"
+  },
+  {
+    "id": "archive-trades",
+    "tags": ["trade-archive", "archives"],
+    "text": "Суточный архив сделок Bybit содержит совершённые сделки. Проверь заголовки, единицы времени и целостность файла перед агрегацией. Для воспроизведения лучшего bid/ask нужен отдельный источник котировок или стакана.",
+    "source": "https://public.bybit.com/trading/BTCUSDT/"
+  },
+  {
+    "id": "archive-orderbook",
+    "tags": ["book-archive", "archives"],
+    "text": "Глубина исторического стакана меняется между ob500 и ob200. Воспроизводи книгу из снимка и последовательных обновлений. После разрыва используй новый снимок и отмечай неполное покрытие.",
+    "source": "https://nautilustrader.io/docs/latest/tutorials/backtest_orderbook_bybit/"
+  },
+  {
+    "id": "historical-execution",
+    "tags": ["backtest", "fills"],
+    "text": "Пятиминутный исход считается от фактического входа: LONG покупает по ask и продаёт по bid, SHORT наоборот. Для цены и времени исполнения учитывай задержку, глубину и комиссии. Для лимитного входа важна очередь, а для SL/TP — порядок тиков.",
+    "source": "https://hft.readthedocs.io/en/latest/"
+  },
+  {
+    "id": "chronological-validation",
+    "tags": ["validation", "backtest"],
+    "text": "Для проверки по времени обучайся на прошлом и оценивай будущие интервалы. При частоте решений 2 минуты и горизонте 5 минут исходы соседних примеров перекрываются. Удаляй примеры, чей исход стал известен после границы обучения. gap в TimeSeriesSplit измеряется в строках.",
+    "source": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html"
+  },
+  {
+    "id": "order-flow-imbalance",
+    "tags": ["order-flow-imbalance", "research"],
+    "text": "OFI измеряет изменения спроса и предложения у лучших котировок при сделках, добавлениях и отменах. Это отдельный признак от разового дисбаланса уровней. Результат исследования на акциях NYSE нужно отдельно проверять для BTCUSDT и ETHUSDT.",
+    "source": "https://arxiv.org/abs/1011.6402"
+  }
+]

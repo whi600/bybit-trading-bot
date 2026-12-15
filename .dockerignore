@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!requirements.txt
+!requirements-live.txt
+!terminal/
+!terminal/**
+!dist/
+!dist/**
+!knowledge/
+!knowledge/**
+**/__pycache__/
+**/*.py[cod]

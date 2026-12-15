@@ -1,0 +1,5 @@
+{$TRADING_API_HOST} {
+    reverse_proxy terminal:8766 {
+        flush_interval -1
+    }
+}

@@ -1,0 +1,215 @@
+{
+  "reviewed_on": "2026-11-21",
+  "sources": {
+    "cme-levels": {
+      "type": "Отраслевое руководство",
+      "title": "CME Group · Support and Resistance",
+      "url": "https://www.cmegroup.com/education/courses/technical-analysis/support-and-resistance",
+      "detail": "Образовательное описание уровней, включая прошлые максимумы и минимумы. Период расчёта для терминала задаётся отдельно."
+    },
+    "osler-levels": {
+      "type": "Эмпирическое исследование",
+      "title": "Carol Osler · Support for Resistance",
+      "url": "https://www.newyorkfed.org/research/epr/00v06n2/0007osle.html",
+      "detail": "Уровни от валютных фирм проверены на внутридневных курсах FX. Результаты различались между фирмами и парами."
+    },
+    "osler-orders": {
+      "type": "Эмпирическое исследование",
+      "title": "Carol Osler · Currency Orders and Exchange-Rate Dynamics",
+      "url": "https://www.newyorkfed.org/research/staff_reports/sr125.html",
+      "detail": "Заявки валютного дилера, в том числе stop-loss и take-profit. Исследованы группировка заявок и динамика около уровней FX."
+    },
+    "cont-ofi": {
+      "type": "Эмпирическое исследование",
+      "title": "Cont, Kukanov, Stoikov · The Price Impact of Order Book Events",
+      "url": "https://arxiv.org/abs/1011.6402",
+      "detail": "События лучших котировок 50 акций NYSE. Основной результат описывает совместную динамику цены и OFI внутри короткого окна."
+    },
+    "gould-queue": {
+      "type": "Эмпирическое исследование",
+      "title": "Gould, Bonart · Queue Imbalance as a One-Tick-Ahead Price Predictor",
+      "url": "https://arxiv.org/abs/1512.03492",
+      "detail": "Десять акций Nasdaq, следующий сдвиг середины стакана. Сила связи зависела от относительного размера тика."
+    },
+    "albers-fragmentation": {
+      "type": "Эмпирическое исследование",
+      "title": "Albers et al. · Fragmentation, Price Formation, and Cross-Impact in Bitcoin Markets",
+      "url": "https://arxiv.org/abs/2108.09750",
+      "detail": "Рынки BTC нескольких площадок, субсекундные горизонты. Исследование также рассматривает связь комиссий с результатами стратегии."
+    },
+    "hansen-periodicity": {
+      "type": "Эмпирическое исследование",
+      "title": "Hansen, Kim, Kimbrough · Periodicity in Cryptocurrency Volatility and Liquidity",
+      "url": "https://arxiv.org/abs/2109.12142",
+      "detail": "Сезонность объёма и волатильности BTC и ETH на Coinbase Pro, Binance, Uniswap V2. Параметры по часу переносить после проверки."
+    },
+    "cheng-liquidation": {
+      "type": "Эмпирическое исследование",
+      "title": "Cheng et al. · Liquidation, Leverage and Optimal Margin in Bitcoin Futures Markets",
+      "url": "https://arxiv.org/abs/2102.04591",
+      "detail": "Эмпирика ликвидаций и хвостового риска BTC perpetual на BitMEX. Плечо и маржинальные цифры зависят от площадки, выборки и модели."
+    },
+    "bis-carry": {
+      "type": "Институциональное исследование",
+      "title": "BIS Working Paper 1087 · Crypto carry",
+      "url": "https://www.bis.org/publications/working-paper-1087-crypto-carry",
+      "detail": "Исследованы базис и cash-and-carry на BTC и ETH, ограничения арбитража и связь carry со снижениями рынка на горизонтах статьи."
+    },
+    "ackerer-perp": {
+      "type": "Теоретическое исследование",
+      "title": "Ackerer, Hugonnier, Jermann · Perpetual Futures Pricing",
+      "url": "https://arxiv.org/abs/2310.11771",
+      "detail": "Формальная модель привязки perpetual-контракта к споту через периодические выплаты. Эмпирический торговый сигнал для Bybit требует отдельного измерения."
+    },
+    "liu-momentum": {
+      "type": "Эмпирическое исследование",
+      "title": "Liu, Tsyvinski · Risks and Returns of Cryptocurrency",
+      "url": "https://www.nber.org/papers/w24877",
+      "detail": "Моментум и внимание инвесторов в исходной выборке криптовалют. Использовать как гипотезу исследования, согласовав горизонт."
+    },
+    "cme-oi": {
+      "type": "Отраслевое руководство",
+      "title": "CME Group · Volume and Open Interest Columns Explained",
+      "url": "https://www.cmegroup.com/market-data/volume-open-interest/about.html",
+      "detail": "Открытый интерес считает открытые контракты по одной стороне. У каждой сделки есть покупатель и продавец."
+    },
+    "bybit-book": {
+      "type": "Биржевая спецификация",
+      "title": "Bybit V5 · Orderbook",
+      "url": "https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook",
+      "detail": "Срез и обновления стакана, цены и размеры уровней, правила сброса состояния при новом snapshot."
+    },
+    "bybit-trades": {
+      "type": "Биржевая спецификация",
+      "title": "Bybit V5 · Trade",
+      "url": "https://bybit-exchange.github.io/docs/v5/websocket/public/trade",
+      "detail": "Цена, объём, время и сторона агрессора для состоявшихся сделок."
+    },
+    "bybit-candles": {
+      "type": "Биржевая спецификация",
+      "title": "Bybit V5 · Kline WebSocket",
+      "url": "https://bybit-exchange.github.io/docs/v5/websocket/public/kline",
+      "detail": "Поля свечи и признак подтверждения confirm."
+    },
+    "bybit-ticker": {
+      "type": "Биржевая спецификация",
+      "title": "Bybit V5 · Ticker",
+      "url": "https://bybit-exchange.github.io/docs/v5/websocket/public/ticker",
+      "detail": "Раздельные цены last, mark, index, текущий openInterest, fundingRate и nextFundingTime для соответствующих контрактов."
+    },
+    "bybit-mark": {
+      "type": "Биржевое правило",
+      "title": "Bybit · Mark Price (Perpetual and Expiry Contracts)",
+      "url": "https://www.bybit.com/en/help-center/article/Mark-Price-Calculation-Perpetual-Expiry-Contracts",
+      "detail": "Назначение mark price, расчёт и отличие от цены сделки."
+    },
+    "bybit-mark-history": {
+      "type": "Биржевая спецификация",
+      "title": "Bybit V5 · Mark Price Kline",
+      "url": "https://bybit-exchange.github.io/docs/v5/market/mark-kline",
+      "detail": "Исторические OHLC цены маркировки и время начала интервала."
+    },
+    "bybit-index-history": {
+      "type": "Биржевая спецификация",
+      "title": "Bybit V5 · Index Price Kline",
+      "url": "https://bybit-exchange.github.io/docs/v5/market/index-kline",
+      "detail": "Исторические OHLC индекса и время начала интервала."
+    },
+    "bybit-premium-history": {
+      "type": "Биржевая спецификация",
+      "title": "Bybit V5 · Premium Index Price Kline",
+      "url": "https://bybit-exchange.github.io/docs/v5/market/premium-index-kline",
+      "detail": "Исторические свечи индекса премии, отдельный ряд от mark и index."
+    },
+    "bybit-funding": {
+      "type": "Биржевое правило",
+      "title": "Bybit · Funding Fee Calculation",
+      "url": "https://www.bybit.com/en/help-center/article/Funding-fee-calculation",
+      "detail": "Условия удержания позиции на начислении, знак и расчёт платежа линейного контракта."
+    },
+    "bybit-funding-history": {
+      "type": "Биржевая спецификация",
+      "title": "Bybit V5 · Funding Rate History",
+      "url": "https://bybit-exchange.github.io/docs/v5/market/history-fund-rate",
+      "detail": "Исторические значения ставок и метки опубликованных начислений."
+    },
+    "bybit-oi": {
+      "type": "Биржевая спецификация",
+      "title": "Bybit V5 · Open Interest",
+      "url": "https://bybit-exchange.github.io/docs/v5/market/open-interest",
+      "detail": "Время, интервал и единицы открытого интереса для линейных и обратных контрактов."
+    },
+    "bybit-account-ratio": {
+      "type": "Биржевая спецификация",
+      "title": "Bybit V5 · Long Short Ratio",
+      "url": "https://bybit-exchange.github.io/docs/v5/market/long-short-ratio",
+      "detail": "Доли пользователей с чистым лонгом и чистым шортом в охвате показателя."
+    },
+    "bybit-liquidations": {
+      "type": "Биржевая спецификация",
+      "title": "Bybit V5 · All Liquidation",
+      "url": "https://bybit-exchange.github.io/docs/v5/websocket/public/all-liquidation",
+      "detail": "Формат события ликвидации, размер, сторона и bankruptcy price."
+    },
+    "bybit-contracts": {
+      "type": "Биржевая спецификация",
+      "title": "Bybit V5 · Instruments Info",
+      "url": "https://bybit-exchange.github.io/docs/v5/market/instrument",
+      "detail": "Шаг цены, шаг размера, минимальный номинал и интервал финансирования по инструменту."
+    },
+    "bybit-fees": {
+      "type": "Биржевое правило",
+      "title": "Bybit · Trading Fee Structure",
+      "url": "https://www.bybit.com/en/help-center/article/Trading-Fee-Structure",
+      "detail": "Тарифы различаются по продукту и уровню аккаунта. Для расчёта нужен применимый тариф."
+    },
+    "bybit-uta": {
+      "type": "Биржевое правило",
+      "title": "Bybit · UTA Liquidation Process",
+      "url": "https://www.bybit.com/en/help-center/article/UTA-Trading-Rules-Liquidation-Process",
+      "detail": "Ликвидация и условия для isolated, cross и portfolio. Используется mark price и правила выбранного режима."
+    },
+    "bybit-stop": {
+      "type": "Биржевое правило",
+      "title": "Bybit · Contract Rules",
+      "url": "https://www.bybit.com/en/contract-rules",
+      "detail": "Условные ордера могут использовать last, mark или index как источник срабатывания."
+    },
+    "hft-fills": {
+      "type": "Методика симуляции",
+      "title": "HftBacktest · Order Fill",
+      "url": "https://hftbacktest.readthedocs.io/en/latest/order_fill.html",
+      "detail": "Воспроизведение зависит от очереди, задержки и модели исполнения. Исторический поток игнорирует влияние виртуальной заявки."
+    },
+    "freqtrade-lookahead": {
+      "type": "Методика проверки",
+      "title": "Freqtrade · Lookahead Analysis",
+      "url": "https://github.com/freqtrade/freqtrade/blob/develop/docs/lookahead-analysis.md",
+      "detail": "Проверка признаков и сигналов на использование будущей информации."
+    },
+    "freqtrade-backtest": {
+      "type": "Методика проверки",
+      "title": "Freqtrade · Backtesting",
+      "url": "https://github.com/freqtrade/freqtrade/blob/develop/docs/backtesting.md",
+      "detail": "Допущения симуляции по OHLC и внутрисвечной очередности. Проект использует отдельную модель по котировкам."
+    },
+    "sklearn-time": {
+      "type": "Методика проверки",
+      "title": "scikit-learn · TimeSeriesSplit",
+      "url": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html",
+      "detail": "Хронологическое разбиение и параметр gap для пропуска наблюдений перед тестом."
+    },
+    "bailey-overfit": {
+      "type": "Методика проверки",
+      "title": "Bailey et al. · The Probability of Backtest Overfitting",
+      "url": "https://doi.org/10.21314/JCF.2016.322",
+      "detail": "Исследование риска выбора красивого результата из множества перебранных конфигураций."
+    },
+    "talib": {
+      "type": "Методика измерения",
+      "title": "TA-Lib · Technical Analysis Functions",
+      "url": "https://ta-lib.org/functions/",
+      "detail": "Список индикаторов как способов измерения, включая ATR и его нормированный вариант."
+    }
+  }
+}

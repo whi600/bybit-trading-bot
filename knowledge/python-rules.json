@@ -1,0 +1,13 @@
+{
+  "version": "python-5m-v1",
+  "interval_minutes": 5,
+  "lookback_bars": 12,
+  "minimum_breach_bps": 2,
+  "minimum_relative_volume_breakout": 1.25,
+  "minimum_relative_volume_failure": 1.15,
+  "minimum_body_fraction": 0.45,
+  "minimum_wick_fraction": 0.45,
+  "max_breakout_chase_ranges": 0.80,
+  "max_confirmation_drift_ranges": 0.65,
+  "stop_buffer_ranges": 0.10
+}

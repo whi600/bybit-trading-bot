@@ -1,0 +1,31 @@
+{
+  "version": "sercrypto-pullback-v1",
+  "sources": [
+    "https://www.youtube.com/watch?v=_rN90aO1kQM&t=188s",
+    "https://www.youtube.com/watch?v=_rN90aO1kQM&t=321s",
+    "https://www.youtube.com/watch?v=_rN90aO1kQM&t=1088s",
+    "https://www.youtube.com/watch?v=_rN90aO1kQM&t=1242s"
+  ],
+  "min_turnover_usdt": 3000000,
+  "min_daily_change": 0.02,
+  "max_daily_change": 0.15,
+  "limit_candidates": 20,
+  "correlation_bars": 50,
+  "max_btc_correlation": 0.5,
+  "volume_spike": 5.0,
+  "minimum_impulse": 0.015,
+  "pivot_window": 20,
+  "pivot_min_separation": 2,
+  "line_tolerance": 0.001,
+  "breakout_buffer": 0.0002,
+  "target_buffer": 0.0005,
+  "initial_usdt": 50,
+  "leverage": 10,
+  "risk_fraction": 0.01,
+  "minimum_net_rr": 4.0,
+  "max_minutes": 120,
+  "fee_rate": 0.00055,
+  "slippage_bps": 2,
+  "max_spread_bps": 12,
+  "max_entry_drift_bps": 25
+}

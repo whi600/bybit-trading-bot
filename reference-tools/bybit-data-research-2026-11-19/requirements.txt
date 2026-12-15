@@ -1,0 +1,2 @@
+# For the scripts in this pack: only Python 3.10+ standard library is required.
+# Optional for later ML experiments: pandas, pyarrow, catboost, scikit-learn.

@@ -1,0 +1,629 @@
+[
+  {
+    "id": "execution-costs",
+    "scope": "market",
+    "tags": [
+      "execution",
+      "costs"
+    ],
+    "requires": [
+      "bid",
+      "ask",
+      "spread_bps"
+    ],
+    "text": "Считай полный круг: для покупки вход от ask и выход от bid, для продажи наоборот, плюс применимые комиссии и проскальзывание. В снимке round_trip_cost_bps уже включает спред один раз. Оцени, сколько из ожидаемого движения останется после этих затрат.",
+    "source": "https://www.bybit.com/en/help-center/article/Trading-Fee-Structure",
+    "source_ids": [
+      "bybit-fees",
+      "bybit-book",
+      "hft-fills"
+    ],
+    "check": "Сравнить исполнимые цены двух сторон и round_trip_cost_bps. Проверить обе комиссии на текущем плане."
+  },
+  {
+    "id": "data-fresh",
+    "scope": "market",
+    "tags": [
+      "candles"
+    ],
+    "requires": [
+      "closed"
+    ],
+    "text": "Для выводов о закрытии используй только подтверждённые свечи, доступные к снимку. Цена последней сделки может выходить за границу, хотя закрытая свеча этого ещё не показала.",
+    "source": "https://bybit-exchange.github.io/docs/v5/websocket/public/kline",
+    "source_ids": [
+      "bybit-candles",
+      "freqtrade-lookahead"
+    ],
+    "check": "Проверить закрытие нужного интервала из closed и возраст котировки."
+  },
+  {
+    "id": "volatility-atr",
+    "scope": "market",
+    "tags": [
+      "atr",
+      "volatility"
+    ],
+    "requires": [
+      "atr_14",
+      "price"
+    ],
+    "text": "ATR измеряет характерный диапазон в единицах цены. Сопоставь его с расстоянием до стопа, цели и издержками, приведя величины к одной шкале. По величине ATR нельзя определить направление движения. В терминале это ATR по закрытым минутным свечам.",
+    "source": "https://ta-lib.org/functions/",
+    "source_ids": [
+      "talib"
+    ],
+    "check": "Перевести ATR в б.п. как 10000 × ATR / price. Сопоставить с круговыми издержками и ценовыми расстояниями."
+  },
+  {
+    "id": "trade-aggressor",
+    "scope": "market",
+    "tags": [
+      "takers"
+    ],
+    "requires": [
+      "taker_buy_ratio",
+      "taker_window_trades"
+    ],
+    "text": "taker_buy_ratio показывает долю купленного по рынку объёма среди недавних исполнений. Значение выше 0,5 описывает перевес исполненного объёма в окне. Сопоставь его с фактическим изменением цены и размером выборки. Полный OFI включает также изменения и снятие заявок.",
+    "source": "https://bybit-exchange.github.io/docs/v5/websocket/public/trade",
+    "source_ids": [
+      "bybit-trades",
+      "cont-ofi"
+    ],
+    "check": "Сопоставить долю и число сделок с наблюдаемым движением. Не переносить число сделок в оценку вероятности."
+  },
+  {
+    "id": "book-depth",
+    "scope": "market",
+    "tags": [
+      "depth"
+    ],
+    "requires": [
+      "book_imbalance"
+    ],
+    "text": "book_imbalance сравнивает видимый объём пяти ближайших уровней в момент снимка. Заявки могут измениться или исчезнуть. Используй этот факт как контекст к цене и исполненным сделкам. Он отличается от исследовательского дисбаланса только лучшей пары котировок.",
+    "source": "https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook",
+    "source_ids": [
+      "bybit-book",
+      "gould-queue"
+    ],
+    "check": "Дисбаланс равен (объём покупок − объём продаж) / суммарный объём по пяти уровням каждой стороны."
+  },
+  {
+    "id": "top-queue",
+    "scope": "market",
+    "tags": [
+      "queue"
+    ],
+    "requires": [
+      "top_queue_imbalance"
+    ],
+    "text": "top_queue_imbalance сравнивает размеры очередей только у лучших bid и ask. Gould и Bonart проверили связь со следующим сдвигом середины стакана на Nasdaq. Для входа на минуты это наблюдение о состоянии стакана, требующее проверки на своём горизонте.",
+    "source": "https://arxiv.org/abs/1512.03492",
+    "source_ids": [
+      "gould-queue",
+      "bybit-book"
+    ],
+    "check": "Сопоставить знак и величину с изменением цены и шириной спреда. Отдельно проверять на имеющемся шаге цены."
+  },
+  {
+    "id": "range-context",
+    "scope": "market",
+    "tags": [
+      "range"
+    ],
+    "requires": [
+      "range_5m"
+    ],
+    "text": "Сопоставь максимум, минимум и закрытие последней 5m с границами 12 предыдущих закрытых 5m. Если максимум выше прежней границы, а закрытие внутри, отметь возврат в прежний диапазон. Для нижней границы проверка зеркальная. Двенадцать свечей — настройка терминала.",
+    "source": "https://www.cmegroup.com/education/courses/technical-analysis/support-and-resistance",
+    "source_ids": [
+      "cme-levels",
+      "osler-levels",
+      "bybit-candles"
+    ],
+    "check": "Указать конкретную пересечённую границу и положение последнего закрытия. Результаты валютного рынка не переносить на Bybit напрямую."
+  },
+  {
+    "id": "funding-timing",
+    "scope": "market",
+    "tags": [
+      "funding"
+    ],
+    "requires": [
+      "funding_rate",
+      "next_funding_at_ms",
+      "snapshot_at_ms",
+      "mark_price"
+    ],
+    "text": "Если позиция остаётся открытой на времени начисления, положительная ставка обычно означает выплату от LONG к SHORT, отрицательная — наоборот. Для линейного контракта платёж рассчитывается от стоимости позиции по mark. Проверь срок и знак. Текущая ставка может измениться к начислению.",
+    "source": "https://www.bybit.com/en/help-center/article/Funding-fee-calculation",
+    "source_ids": [
+      "bybit-funding",
+      "bybit-ticker"
+    ],
+    "check": "Сопоставить время начисления с планом. Оценить выплату как размер позиции × mark × ставку."
+  },
+  {
+    "id": "mark-index-price",
+    "scope": "market",
+    "tags": [
+      "mark",
+      "derivatives"
+    ],
+    "requires": [
+      "mark_price",
+      "index_price"
+    ],
+    "text": "Mark используется для маркировки и в условиях ликвидации. Index описывает базовый спотовый индекс. Цена последней сделки и исполнимые bid/ask передаются отдельно. Разность mark и index можно описать как отклонение маркировки от индекса.",
+    "source": "https://www.bybit.com/en/help-center/article/Mark-Price-Calculation-Perpetual-Expiry-Contracts",
+    "source_ids": [
+      "bybit-mark",
+      "bybit-ticker"
+    ],
+    "check": "Сравнить конкретные last, mark, index и bid/ask. Не подменять цену исполнения маркировкой."
+  },
+  {
+    "id": "open-interest",
+    "scope": "market",
+    "tags": [
+      "oi",
+      "derivatives"
+    ],
+    "requires": [
+      "open_interest"
+    ],
+    "text": "Открытый интерес отражает объём открытых контрактов, у каждого контракта есть обе стороны. Один снимок характеризует состояние. Для изменения нужны два сопоставимых наблюдения того же контракта. Направление цены из абсолютного OI не выводится.",
+    "source": "https://bybit-exchange.github.io/docs/v5/market/open-interest",
+    "source_ids": [
+      "bybit-oi",
+      "cme-oi"
+    ],
+    "check": "В линейных BTCUSDT и ETHUSDT сверять единицы базового актива. Для изменения требуется предыдущая метка времени."
+  },
+  {
+    "id": "order-flow-imbalance",
+    "scope": "research",
+    "tags": [
+      "order-flow-imbalance",
+      "research"
+    ],
+    "requires": [],
+    "text": "OFI на лучших котировках агрегирует знаковые изменения цен и размеров очередей при каждом обновлении, включая снятия. Основной результат статьи объясняет изменение цены в том же окне на акциях NYSE. Проверку прогнозирования строить отдельно.",
+    "source": "https://arxiv.org/abs/1011.6402",
+    "source_ids": [
+      "cont-ofi",
+      "bybit-book"
+    ],
+    "check": "Получать последовательные дельты лучших очередей с корректным восстановлением. Признак вычислить до начала окна оценки будущей цены."
+  },
+  {
+    "id": "queue-tick-regime",
+    "scope": "research",
+    "tags": [
+      "queue",
+      "research"
+    ],
+    "requires": [],
+    "text": "В исследовании Nasdaq качество прогноза следующего сдвига середины стакана различалось у бумаг с относительно крупным и мелким тиком. Разбей проверку BTC/ETH по спреду в тиках, фиксируя тип наблюдения: следующее изменение или фиксированное время.",
+    "source": "https://arxiv.org/abs/1512.03492",
+    "source_ids": [
+      "gould-queue",
+      "bybit-contracts"
+    ],
+    "check": "Использовать шаг цены контракта и наблюдаемый спред. Метку строить из следующего сдвига середины, отдельно оценивать исполнение."
+  },
+  {
+    "id": "orderbook-reset",
+    "scope": "research",
+    "tags": [
+      "book-feed"
+    ],
+    "requires": [],
+    "text": "Новый snapshot задаёт состояние стакана заново. В delta размер ноль означает удалить уровень, ненулевой размер обновляет или добавляет уровень. Один пакет может менять несколько уровней. Следи за целостностью потока.",
+    "source": "https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook",
+    "source_ids": [
+      "bybit-book"
+    ],
+    "check": "Сохранять u, seq и время. При новом snapshot сбросить локальный стакан; разрыв отмечать как неполные данные."
+  },
+  {
+    "id": "trade-flow-window",
+    "scope": "research",
+    "tags": [
+      "trade-data"
+    ],
+    "requires": [],
+    "text": "Из ленты можно посчитать знаковый объём как покупки агрессором минус продажи агрессором. Исследовать это отдельно от изменений видимой очереди. Суммировать объёмы в одной единице и учитывать размер окна.",
+    "source": "https://bybit-exchange.github.io/docs/v5/websocket/public/trade",
+    "source_ids": [
+      "bybit-trades",
+      "cont-ofi"
+    ],
+    "check": "Объединять записи с одинаковым seq, не используя seq как id сделки. Дедуплицировать по id и включать только записи, доступные до сигнала."
+  },
+  {
+    "id": "cross-market-lag",
+    "scope": "research",
+    "tags": [
+      "cross-market"
+    ],
+    "requires": [],
+    "text": "Авторы исследовали, какие площадки раньше отражали движение BTC, на субсекундных данных. Для сопоставления Bybit с другой площадкой нужен единый часовой стандарт, задержка получения, тип контракта и сравнение после издержек.",
+    "source": "https://arxiv.org/abs/2108.09750",
+    "source_ids": [
+      "albers-fragmentation"
+    ],
+    "check": "Провести тест по времени прихода данных, раздельно для 0,5–1 секунды и горизонта нашего сигнала."
+  },
+  {
+    "id": "intraday-seasonality",
+    "scope": "research",
+    "tags": [
+      "seasonality"
+    ],
+    "requires": [],
+    "text": "Для BTC и ETH исследователи нашли повторяющиеся различия в объёме и волатильности по времени суток и внутри часа. Проверь это на Bybit, прежде чем сравнивать импульс из малоликвидного часа с импульсом из активного часа.",
+    "source": "https://arxiv.org/abs/2109.12142",
+    "source_ids": [
+      "hansen-periodicity"
+    ],
+    "check": "На обучающей части оценить распределения объёма и волатильности по часу UTC; на контрольной сравнить общий и почасовой пороги."
+  },
+  {
+    "id": "support-resistance-evidence",
+    "scope": "research",
+    "tags": [
+      "levels"
+    ],
+    "requires": [],
+    "text": "В исследовании FX заранее опубликованные уровни иногда помогали предсказать прерывание движения. Результаты зависели от валютной пары и автора уровней. Прошлый максимум по данным свечей требует собственной проверки.",
+    "source": "https://www.newyorkfed.org/research/epr/00v06n2/0007osle.html",
+    "source_ids": [
+      "osler-levels",
+      "cme-levels"
+    ],
+    "check": "Зафиксировать способ и момент построения уровня. Сравнить реальные уровни с контрольными, подобранными по расстоянию и времени."
+  },
+  {
+    "id": "stops-and-breaks",
+    "scope": "research",
+    "tags": [
+      "breakout"
+    ],
+    "requires": [],
+    "text": "На данных валютного дилера stop-loss и take-profit группировались в разных областях. Авторы связывают исполнение stop-loss после пересечения уровня с ускорением курса. Данные Bybit об условных заявках требуют проверки по доступным полям.",
+    "source": "https://www.newyorkfed.org/research/staff_reports/sr125.html",
+    "source_ids": [
+      "osler-orders"
+    ],
+    "check": "Сравнить перепрыгивание уровня, возврат и удержание при одинаковой ширине спреда. Помечать объяснение скрытыми стопами как гипотезу."
+  },
+  {
+    "id": "time-series-momentum",
+    "scope": "research",
+    "tags": [
+      "momentum"
+    ],
+    "requires": [],
+    "text": "Авторы нашли моментум на криптовалютах в масштабе своей работы. Для коротких сделок сначала проверить, сохраняется ли связь между прошлой и будущей доходностью именно при нашем размере окон.",
+    "source": "https://www.nber.org/papers/w24877",
+    "source_ids": [
+      "liu-momentum"
+    ],
+    "check": "Зафиксировать интервалы заранее и сравнить продолжение, разворот и базовый вариант на более поздних данных."
+  },
+  {
+    "id": "premium-index",
+    "scope": "research",
+    "tags": [
+      "basis-history"
+    ],
+    "requires": [],
+    "text": "Свечи premium index, mark price и index price описывают разные ряды Bybit. Разность mark и index необходимо хранить отдельно от premium index. Значение закрытия ряда становится известно после окончания его интервала.",
+    "source": "https://bybit-exchange.github.io/docs/v5/market/premium-index-kline",
+    "source_ids": [
+      "bybit-premium-history",
+      "bybit-mark",
+      "bybit-mark-history",
+      "bybit-index-history"
+    ],
+    "check": "Сверить тип ряда, единицу и start_ms. Присоединять по известному времени закрытия каждого интервала."
+  },
+  {
+    "id": "funding-history",
+    "scope": "research",
+    "tags": [
+      "funding-history"
+    ],
+    "requires": [],
+    "text": "История содержит фактически опубликованные ставки финансирования с метками начислений. Для симуляции платежа используют ставку пересечённого момента и стоимость позиции. Для сигнала доступны лишь ранее известные данные.",
+    "source": "https://bybit-exchange.github.io/docs/v5/market/history-fund-rate",
+    "source_ids": [
+      "bybit-funding-history",
+      "bybit-funding"
+    ],
+    "check": "Хранить время начисления и явно отделять известную текущую оценку от опубликованной позже ставки."
+  },
+  {
+    "id": "perpetual-anchor",
+    "scope": "research",
+    "tags": [
+      "perpetual-pricing"
+    ],
+    "requires": [],
+    "text": "Периодический funding связывает perpetual и базовый спот. Теоретическая работа выводит условия для разных схем платежей. Текущая ставка в отдельном контракте имеет смысл вместе с формулой площадки и разницей цен.",
+    "source": "https://arxiv.org/abs/2310.11771",
+    "source_ids": [
+      "ackerer-perp",
+      "bybit-funding"
+    ],
+    "check": "Отделить риск финансирования позиции от гипотезы направления; проверять их на разных метриках."
+  },
+  {
+    "id": "carry-regime",
+    "scope": "research",
+    "tags": [
+      "carry"
+    ],
+    "requires": [],
+    "text": "Работа BIS анализирует базис BTC/ETH и ограничения cash-and-carry. Наблюдение относится к базе и горизонту исследования. Проверять перенос в краткосрочный сигнал на отдельной выборке perpetual.",
+    "source": "https://www.bis.org/publications/working-paper-1087-crypto-carry",
+    "source_ids": [
+      "bis-carry"
+    ],
+    "check": "Сохранять тип и срок контракта. Сопоставить фактическое определение carry и горизонт работы с нашей задачей."
+  },
+  {
+    "id": "oi-change",
+    "scope": "research",
+    "tags": [
+      "oi-history"
+    ],
+    "requires": [],
+    "text": "Сопоставлять изменение OI и цены полезно как описание режима: открылось или закрылось больше контрактов в сумме. Кому принадлежат открытые позиции, из ряда OI определить нельзя.",
+    "source": "https://bybit-exchange.github.io/docs/v5/market/open-interest",
+    "source_ids": [
+      "bybit-oi",
+      "cme-oi"
+    ],
+    "check": "Взять два наблюдения одинакового интервала одного инструмента. Хранить время публикации либо задавать консервативный лаг."
+  },
+  {
+    "id": "position-holder-ratio",
+    "scope": "research",
+    "tags": [
+      "account-ratio"
+    ],
+    "requires": [],
+    "text": "Доли аккаунтов с чистой длинной или короткой позицией отражают состав пользователей по правилам биржи. Они измеряют число пользователей, а не объём позиции или поток исполненных сделок.",
+    "source": "https://bybit-exchange.github.io/docs/v5/market/long-short-ratio",
+    "source_ids": [
+      "bybit-account-ratio"
+    ],
+    "check": "Сверить категорию и период ряда. Хранить сигнал по аккаунтам отдельно от OI, объёма и ленты."
+  },
+  {
+    "id": "liquidation-record",
+    "scope": "research",
+    "tags": [
+      "liquidations"
+    ],
+    "requires": [],
+    "text": "All Liquidation содержит сторону из поля S и цену банкротства в p. Смысл стороны сверять со схемой именно этого канала. Цена банкротства, цена маркировки срабатывания и фактическая цена сделки относятся к разным величинам.",
+    "source": "https://bybit-exchange.github.io/docs/v5/websocket/public/all-liquidation",
+    "source_ids": [
+      "bybit-liquidations",
+      "bybit-uta"
+    ],
+    "check": "Сохранить событие и время получения, посчитать размер наблюдённого потока на этом рынке."
+  },
+  {
+    "id": "liquidation-tails",
+    "scope": "research",
+    "tags": [
+      "tail-risk"
+    ],
+    "requires": [],
+    "text": "Исследование BitMEX оценивает хвосты доходностей и принудительное закрытие BTC perpetual. Для Bybit проверяй свои выбросы и актуальные условия маржи. Параметры плеча из статьи относятся к её рынку и модели.",
+    "source": "https://arxiv.org/abs/2102.04591",
+    "source_ids": [
+      "cheng-liquidation",
+      "bybit-uta"
+    ],
+    "check": "В симуляции отдельно проверять резкие скачки, разрыв котировок и различие mark и исполнимой цены."
+  },
+  {
+    "id": "stop-trigger",
+    "scope": "research",
+    "tags": [
+      "execution-rules"
+    ],
+    "requires": [],
+    "text": "Условный ордер и цена его торгового исполнения относятся к разным событиям. Для стопа укажи, какой ряд активирует условие: last, mark или index, и каким способом будет моделироваться исполнение.",
+    "source": "https://www.bybit.com/en/contract-rules",
+    "source_ids": [
+      "bybit-stop",
+      "bybit-mark"
+    ],
+    "check": "Сначала найти доступную метку триггера, затем подобрать котировку исполнения после неё с задержкой."
+  },
+  {
+    "id": "instrument-limits",
+    "scope": "research",
+    "tags": [
+      "instrument-specs"
+    ],
+    "requires": [],
+    "text": "Реальные допустимые цены и объём задаются tickSize и qtyStep. Для линейного контракта дополнительно сверяй минимальный номинал, ограничения рыночного ордера и параметры финансирования инструмента.",
+    "source": "https://bybit-exchange.github.io/docs/v5/market/instrument",
+    "source_ids": [
+      "bybit-contracts"
+    ],
+    "check": "Архивировать спецификацию с датой получения. Округлять размер и цену по правилам заявки перед проверкой минимального номинала."
+  },
+  {
+    "id": "fee-assumption",
+    "scope": "research",
+    "tags": [
+      "fees"
+    ],
+    "requires": [],
+    "text": "Тариф учитывается на обеих сторонах сделки и зависит от продукта, статуса и исполнения. Для симуляции записать конкретные комиссии maker/taker и условия отнесения сделки к ним.",
+    "source": "https://www.bybit.com/en/help-center/article/Trading-Fee-Structure",
+    "source_ids": [
+      "bybit-fees",
+      "hft-fills"
+    ],
+    "check": "Сравнить базовые и повышенные издержки. Лимитную заявку считать maker только когда есть данные о характере исполнения."
+  },
+  {
+    "id": "queue-and-fills",
+    "scope": "research",
+    "tags": [
+      "fills"
+    ],
+    "requires": [],
+    "text": "Касание уровня свечой не подтверждает исполнение лимитной заявки. На результат влияют место в очереди, время прихода и объём исполнений перед заявкой. Рыночный объём может превышать размер верхнего уровня стакана.",
+    "source": "https://hftbacktest.readthedocs.io/en/latest/order_fill.html",
+    "source_ids": [
+      "hft-fills",
+      "bybit-book"
+    ],
+    "check": "Использовать доступную глубину, моделировать очередь и частичные исполнения. Указать ограничения симуляции отдельно."
+  },
+  {
+    "id": "historical-execution",
+    "scope": "research",
+    "tags": [
+      "backtest"
+    ],
+    "requires": [],
+    "text": "Если стоп и цель внутри одной свечи, OHLC не даёт порядок касаний. Нужны более частые наблюдения или заранее выбранная консервативная обработка. Отдельно фиксировать проскальзывание и незакрытые позиции.",
+    "source": "https://github.com/freqtrade/freqtrade/blob/develop/docs/backtesting.md",
+    "source_ids": [
+      "freqtrade-backtest",
+      "hft-fills"
+    ],
+    "check": "Проверять путь лучшего bid/ask и ставку финансирования, оставлять пробелы в данных и открытые позиции отдельными состояниями."
+  },
+  {
+    "id": "archive-trades",
+    "scope": "research",
+    "tags": [
+      "trade-archive"
+    ],
+    "requires": [],
+    "text": "Архив исполненных сделок позволяет построить объём по стороне агрессора и число сделок. Это источник по сделкам. Для проверки цены исполнимого входа и состояния очереди нужен стакан.",
+    "source": "https://bybit-exchange.github.io/docs/v5/websocket/public/trade",
+    "source_ids": [
+      "bybit-trades"
+    ],
+    "check": "Проверить схему CSV, время UTC, id сделки, пропуски и дубли. Для минутного агрегата использовать время окончания минуты."
+  },
+  {
+    "id": "archive-orderbook",
+    "scope": "research",
+    "tags": [
+      "book-archive"
+    ],
+    "requires": [],
+    "text": "Дневные архивы стакана содержат snapshots и deltas. Восстанавливай состояние последовательно. Прореженные лучшие цены и размеры можно использовать как наблюдения, а точный событийный OFI требует полного потока обновлений.",
+    "source": "https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook",
+    "source_ids": [
+      "bybit-book"
+    ],
+    "check": "Проверить контрольные суммы, разделить полный поток и срезы. Интервал с неизвестным состоянием отметить пробелом."
+  },
+  {
+    "id": "chronological-validation",
+    "scope": "research",
+    "tags": [
+      "validation"
+    ],
+    "requires": [],
+    "text": "Подбирай пороги на раннем периоде и проверяй на более позднем. Между обучением и проверкой убери примеры с исходами, перекрывающими границу, и запиши число перебранных вариантов.",
+    "source": "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html",
+    "source_ids": [
+      "sklearn-time",
+      "bailey-overfit"
+    ],
+    "check": "Отсечь записи, чей исход стал известен после начала проверки. Оценить последнюю выборку при зафиксированных параметрах."
+  },
+  {
+    "id": "test-causality",
+    "scope": "research",
+    "tags": [
+      "lookahead"
+    ],
+    "requires": [],
+    "text": "Храни раздельно время факта и момент, когда он стал доступен. Признак на момент входа вычисляется без данных позже этого снимка. Метки будущего исхода используются только для оценки.",
+    "source": "https://github.com/freqtrade/freqtrade/blob/develop/docs/lookahead-analysis.md",
+    "source_ids": [
+      "freqtrade-lookahead",
+      "bybit-candles"
+    ],
+    "check": "Сравнить расчёт на префиксе файла с расчётом на полном файле на одинаковых временных точках."
+  },
+  {
+    "id": "selection-bias",
+    "scope": "research",
+    "tags": [
+      "overfit"
+    ],
+    "requires": [],
+    "text": "Выбор лучшей комбинации из множества попыток может подогнать стратегию под прошлое. Сохраняй число вариантов, фиксируй критерий выбора и показывай результат выбранного режима на следующем временном блоке.",
+    "source": "https://doi.org/10.21314/JCF.2016.322",
+    "source_ids": [
+      "bailey-overfit",
+      "sklearn-time"
+    ],
+    "check": "Сравнить с простым вариантом и показать результат всех проверок, включая нулевые или нерешённые выборки."
+  },
+  {
+    "id": "unrealized-vs-closed",
+    "scope": "research",
+    "tags": [
+      "pnl-accounting"
+    ],
+    "requires": [],
+    "text": "Позиции, открытые к концу записи, помечают отдельным статусом и оценивают по выбранному правилу маркировки. Реализованный P&L требует наблюдаемого или смоделированного закрытия по заданному событию.",
+    "source": "https://www.bybit.com/en/help-center/article/Mark-Price-Calculation-Perpetual-Expiry-Contracts",
+    "source_ids": [
+      "bybit-mark",
+      "hft-fills"
+    ],
+    "check": "Отчитываться отдельно об итогах закрытых сделок, оценке открытых и сделках с неполным путём цены."
+  },
+  {
+    "id": "market-fragmentation",
+    "scope": "research",
+    "tags": [
+      "cross-market-data"
+    ],
+    "requires": [],
+    "text": "Котировка, скорость и спред отличаются по контрактам и площадкам. Межбиржевые сравнения требуют чистого соответствия продукта, цены и времени. Разницу в цене оценивать вместе с издержками обеих сторон.",
+    "source": "https://arxiv.org/abs/2108.09750",
+    "source_ids": [
+      "albers-fragmentation",
+      "bybit-ticker"
+    ],
+    "check": "Сверить линейный и обратный контракт, спот или фьючерс, валюту котировки, контрактный множитель и время получения."
+  },
+  {
+    "id": "midprice-label",
+    "scope": "research",
+    "tags": [
+      "labels"
+    ],
+    "requires": [],
+    "text": "Середина стакана годится для изучения движения цены. Она обычно лежит между наблюдаемыми bid и ask. Гипотезу о доходности нужно считать по исполнимым сторонам стакана с задержкой и издержками.",
+    "source": "https://arxiv.org/abs/1512.03492",
+    "source_ids": [
+      "gould-queue",
+      "hft-fills"
+    ],
+    "check": "Для одного и того же входа хранить mid-доходность и сделочную доходность после расходов раздельно."
+  }
+]

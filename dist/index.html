@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Локальный терминал анализа BTC и ETH и симуляции торговых сессий.">
+  <title>Торговый терминал</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-bar" viewBox="0 0 24 24"><path d="M4 4v15h16M8 15v-3m5 3V9m5 6V6"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9h16m-11 5h6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="m2 16 5-6 4 3 5-7 6 3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm13 0a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="i-crosshair" viewBox="0 0 24 24"><path d="M5 9V5h4m6 0h4v4m0 6v4h-4m-6 0H5v-4m7-6v6m-3-3h6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14m-7-7v14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13l4-4m-5 6-2 2a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m2 0 2-2a3 3 0 0 1 4 4l-4 4a3 3 0 0 1-4 0"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-11v5h5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <a class="brand" href="#terminal" aria-label="Торговый терминал">
+      <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg></span>
+      <span>Торговый<span class="brand-line"> терминал</span></span>
+    </a>
+    <div class="top-context">
+      <span id="source-badge" class="status-badge" data-tone="muted"><span class="dot"></span><span id="source-label">Подключение</span></span>
+      <span id="top-connection" class="top-connection">Проверяем локальный сервер</span>
+      <time id="live-clock" class="live-clock"></time>
+      <button id="mini-close-terminal" class="icon-button" type="button" aria-label="Закрыть терминал" hidden><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+
+  <p id="mini-startup" role="status" hidden>Загружаем торговый терминал…</p>
+  <div class="workspace">
+    <aside class="sidebar">
+      <nav class="navigation" aria-label="Разделы">
+        <a class="nav-link" href="#terminal" data-view="terminal" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span id="terminal-nav-label">Терминал</span></a>
+        <a class="nav-link" href="#trading" data-view="trading" hidden><svg class="icon" aria-hidden="true"><use href="#i-bar"/></svg><span>Торговля</span></a>
+        <a class="nav-link" href="#positions" data-view="positions" hidden><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg><span>Позиции</span></a>
+        <a class="nav-link" href="#journal" data-view="journal"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>Журнал</span></a>
+        <a class="nav-link" href="#statistics" data-view="statistics"><svg class="icon" aria-hidden="true"><use href="#i-bar"/></svg><span>Статистика</span></a>
+        <a class="nav-link" href="#diagnostics" data-view="diagnostics"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg><span>Диагностика</span></a>
+        <a class="nav-link" href="#settings" data-view="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span id="settings-nav-label">Настройки</span></a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="local-title"><span class="dot"></span>Локальный терминал</div>
+        <div>Виртуальные сделки</div>
+      </div>
+    </aside>
+
+    <main id="main">
+      <div id="mini-update" class="banner signal-banner" hidden>
+        <span>Доступна новая версия терминала.</span>
+        <button id="mini-reload" class="button secondary" type="button">Обновить</button>
+      </div>
+      <div id="connection-error" class="banner error-banner" role="alert" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+        <span id="connection-message">Связь с локальным сервером прервана. Входы временно недоступны.</span>
+        <button id="retry-button" class="button ghost">Повторить</button>
+      </div>
+
+      <section id="terminal" class="view" aria-labelledby="terminal-heading">
+        <div class="page-heading">
+          <div>
+            <h1 id="terminal-heading">Терминал</h1>
+            <p id="market-description">Поток рынка и управление торговой сессией</p>
+          </div>
+          <div class="session-controls" aria-label="Управление сессией">
+            <button id="start-session" class="button primary" disabled><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Начать сессию</button>
+            <button id="pause-session" class="button secondary" hidden><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg>Пауза</button>
+            <button id="resume-session" class="button primary" hidden><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>Продолжить</button>
+            <button id="stop-session" class="button secondary danger" hidden><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg>Завершить</button>
+          </div>
+        </div>
+
+        <button id="mini-show-signal" class="button secondary" type="button" hidden>Показать сигнал</button>
+        <details id="mini-session" class="panel mini-fold" hidden>
+          <summary><span>Стратегия и сессия</span><strong id="mini-session-status"></strong></summary>
+          <div class="mini-fold-body"></div>
+        </details>
+
+        <div class="session-strip panel">
+          <div class="session-summary">
+            <span class="strip-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+            <div>
+              <span id="session-label" class="session-label">Сессия не начата</span>
+              <div id="session-subtitle" class="muted">90 минут · постоянный анализ</div>
+            </div>
+          </div>
+          <div class="session-time">
+            <span class="muted">Осталось</span>
+            <span id="session-timer" class="digital">90:00</span>
+          </div>
+          <div class="session-time cycle-time">
+            <span class="muted">Следующий цикл</span>
+            <span id="cycle-timer" class="digital">—</span>
+          </div>
+          <progress id="session-progress" class="session-progress" aria-label="Прогресс сессии" max="100" value="0"></progress>
+        </div>
+
+        <section class="panel strategy-panel" id="strategy-panel" aria-label="Стратегия" hidden>
+          <label for="strategy-choice">Стратегия</label>
+          <select id="strategy-choice"></select>
+          <button id="strategy-apply" class="button primary" disabled>Применить</button>
+          <button id="strategy-details" class="button secondary">Правила и результаты</button>
+          <button id="watchlist-open" class="button secondary">Отбор альткоинов</button>
+          <p id="strategy-current" class="muted"></p>
+        </section>
+
+        <section class="panel wallet-panel" aria-labelledby="wallet-heading">
+          <div class="wallet-funds">
+            <div class="wallet-balance"><h2 id="wallet-heading">Виртуальный баланс</h2><strong id="wallet-balance">—</strong></div>
+            <dl class="wallet-breakdown">
+              <div><dt>Доступно</dt><dd id="wallet-available">—</dd></div>
+              <div><dt>В позициях и заявках</dt><dd id="wallet-occupied">—</dd></div>
+            </dl>
+          </div>
+          <div class="wallet-controls">
+            <div class="leverage-control" role="group" aria-label="Плечо для новых позиций">
+              <span>Плечо <strong id="wallet-leverage">—</strong></span>
+              <div class="leverage-presets">
+                <button type="button" class="button secondary" data-leverage-preset="1" aria-pressed="false">1×</button>
+                <button type="button" class="button secondary" data-leverage-preset="3" aria-pressed="false">3×</button>
+                <button type="button" class="button secondary" data-leverage-preset="5" aria-pressed="false">5×</button>
+                <button type="button" class="button secondary" data-leverage-preset="10" aria-pressed="false">10×</button>
+                <button type="button" class="button secondary" data-leverage-preset="20" aria-pressed="false">20×</button>
+              </div>
+            </div>
+            <button type="button" class="button secondary" data-open-capital>Настроить</button>
+          </div>
+        </section>
+
+        <div id="other-notice" class="banner signal-banner" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+          <span id="other-notice-text"></span>
+          <button id="open-other-asset" class="button secondary">Открыть график</button>
+        </div>
+
+        <div class="trading-layout">
+          <section id="market-panel" class="market-panel panel" aria-labelledby="market-heading">
+            <div class="market-toolbar">
+              <div id="market-symbols" class="asset-buttons" role="group" aria-label="Контракт">
+                <button class="asset-button" data-symbol="BTCUSDT" aria-pressed="true">BTC<span>/USDT</span></button>
+                <button class="asset-button" data-symbol="ETHUSDT" aria-pressed="false">ETH<span>/USDT</span></button>
+              </div>
+              <div class="timeframe-buttons" role="group" aria-label="Интервал свечей">
+                <button class="interval" data-interval="1" aria-pressed="true" aria-label="1 минута">1м</button>
+                <button class="interval" data-interval="5" aria-pressed="false" aria-label="5 минут">5м</button>
+                <button class="interval" data-interval="15" aria-pressed="false" aria-label="15 минут">15м</button>
+                <button id="mini-hour" class="interval" data-interval="60" aria-pressed="false" aria-label="1 час" hidden>1ч</button>
+              </div>
+            </div>
+            <div class="market-hero">
+              <span id="coin-icon" class="coin btc" aria-hidden="true">₿</span>
+              <div class="market-quote">
+                <h2 id="market-heading">BTC/USDT</h2>
+                <div class="quote-line"><span id="quote-price" class="quote-price">—</span><span id="quote-currency" class="muted">USDT</span><span id="quote-change" class="quote-change" hidden></span></div>
+              </div>
+              <div class="quote-book">
+                <div><span>Покупка</span><strong id="quote-bid">—</strong></div>
+                <div><span>Продажа</span><strong id="quote-ask">—</strong></div>
+              </div>
+            </div>
+            <div class="chart-toolbar">
+              <div id="ohlc-readout" class="ohlc" aria-live="off">Свечи · объём</div>
+              <div class="chart-buttons" role="group" aria-label="Навигация по графику">
+                <button class="icon-button" id="chart-earlier" title="Раньше" aria-label="Предыдущие свечи" disabled><svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+                <button class="icon-button" id="chart-later" title="Позже" aria-label="Следующие свечи" disabled><svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+                <button class="icon-button" id="zoom-out" title="Уменьшить масштаб" aria-label="Уменьшить масштаб"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                <button class="icon-button" id="zoom-in" title="Увеличить масштаб" aria-label="Увеличить масштаб"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                <button class="icon-button" id="reset-chart" title="К последней свече" aria-label="К последней свече"><svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg></button>
+              </div>
+            </div>
+            <div class="chart-frame">
+              <canvas id="market-chart" tabindex="0" role="img" aria-label="Свечной график. Перетаскивайте его горизонтально или используйте стрелки."></canvas>
+              <div id="chart-empty" class="chart-empty">Загрузка свечей…</div>
+            </div>
+            <div class="market-footer">
+              <span id="market-fresh" class="market-fresh" data-tone="muted"><span class="dot"></span><span id="market-fresh-text">Ожидание данных</span></span>
+              <span id="market-spread">Спред —</span>
+              <span id="chart-time-zone"></span>
+            </div>
+          </section>
+
+          <div class="side-panels">
+            <section id="decision-panel" class="panel decision-panel" aria-labelledby="decision-heading">
+              <div class="panel-heading">
+                <h2 id="decision-heading">Торговый сигнал</h2>
+                <div class="decision-heading-actions"><span class="tag" id="decision-asset">BTCUSDT</span><button id="mini-hide-signal" class="icon-button" type="button" aria-label="Свернуть карточку сигнала" hidden><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+              </div>
+              <div id="decision-banner" class="decision-banner" data-action="WAIT">
+                <div class="decision-mark" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></div>
+                <div><div id="decision-kind" class="decision-kind">Ожидание</div><div id="decision-code" class="decision-code">ПЕРВЫЙ ЦИКЛ</div></div>
+              </div>
+              <p id="decision-reason" class="decision-reason">Начни сессию, чтобы получить решение.</p>
+              <p id="decision-chart-context" class="decision-chart-context" hidden></p>
+              <dl id="decision-levels" class="decision-levels" hidden>
+                <div><dt id="decision-entry-label">Цена входа</dt><dd><strong id="decision-entry"></strong><button class="copy-field" type="button" data-ticket-copy="entry" title="Скопировать цену входа" aria-label="Скопировать цену входа"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></dd></div>
+                <div><dt>Количество монет</dt><dd><strong id="decision-quantity"></strong><button class="copy-field" type="button" data-ticket-copy="quantity" title="Скопировать количество монет" aria-label="Скопировать количество монет"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></dd></div>
+                <div class="stop-level"><dt>Стоп</dt><dd><strong id="decision-stop"></strong><button class="copy-field" type="button" data-ticket-copy="stop" title="Скопировать стоп" aria-label="Скопировать стоп"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></dd></div>
+                <div class="target-level"><dt>Цель</dt><dd><strong id="decision-target"></strong><button class="copy-field" type="button" data-ticket-copy="target" title="Скопировать цель" aria-label="Скопировать цель"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></dd></div>
+              </dl>
+              <div id="decision-economics" class="decision-economics" hidden>
+                <dl>
+                  <div><dt>На цели чистыми</dt><dd id="decision-net-target"></dd></div>
+                  <div><dt>На стопе с расходами</dt><dd id="decision-net-stop"></dd></div>
+                </dl>
+                <details class="decision-costs">
+                  <summary>Расходы и маржа</summary>
+                  <dl id="decision-cost-breakdown" class="data-grid"></dl>
+                </details>
+              </div>
+              <div class="decision-meta">
+                <span id="signal-lifetime" hidden><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Осталось <strong id="signal-timer"></strong></span>
+                <span><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span id="horizon-label">До стопа или цели</span></span>
+                <span><strong id="leverage-label">5×</strong> расчётное плечо</span>
+              </div>
+              <div class="decision-actions">
+                <button id="confirm-entry" class="button primary" hidden>Подтвердить вход</button>
+                <button class="button secondary" type="button" data-ticket-copy="plan" hidden><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Копировать план</button>
+                <button class="button secondary" type="button" id="open-signal-market" hidden>Открыть пару</button>
+                <button id="decision-details" class="button secondary" disabled>Подробнее</button>
+              </div>
+            </section>
+
+            <section class="panel position-panel" aria-labelledby="position-heading">
+              <div class="panel-heading"><h2 id="position-heading">Виртуальная позиция</h2><span id="position-tag" class="tag">Нет</span></div>
+              <div id="no-position" class="position-empty">Подтверди действующий сигнал, чтобы открыть виртуальную позицию.</div>
+              <div id="position-data" hidden>
+                <div class="position-line"><strong id="position-asset"></strong><span id="position-timer" class="digital"></span></div>
+                <div id="position-details" class="muted"></div>
+                <div id="position-expenses" class="muted"></div>
+                <div id="position-warning" class="inline-warning" hidden></div>
+                <div class="position-actions"><button id="close-position" class="button secondary danger">Закрыть позицию</button></div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <section class="mini-accounting" id="mini-accounting" hidden>
+          <div class="mini-trading-layout">
+            <form class="panel mini-ticket" id="mini-ticket">
+              <div class="mini-ticket-head"><h2>Новая заявка <span id="mini-ticket-symbol"></span></h2><button class="text-link" type="button" id="mini-ticket-leverage" data-open-capital>Плечо · —</button></div>
+              <p id="mini-signal-context" class="mini-signal-context" hidden></p>
+              <fieldset id="mini-ticket-fields">
+              <div class="mini-side" role="group" aria-label="Направление">
+                <button class="button mini-long" type="button" data-mini-side="LONG" aria-pressed="true">Long · Вверх</button>
+                <button class="button mini-short" type="button" data-mini-side="SHORT" aria-pressed="false">Short · Вниз</button>
+              </div>
+              <label>Цена входа
+                <select id="mini-kind"><option value="MARKET">Текущая рыночная</option><option value="LIMIT">По лимитной цене</option><option value="CONDITIONAL">По цене срабатывания</option></select>
+              </label>
+              <div class="mini-field-pair">
+                <label>Объём позиции <input id="mini-notional" type="text" inputmode="decimal" placeholder="Например, 25" required></label>
+                <label>Единицы <select id="mini-size-mode"><option value="USDT">USDT</option><option value="COIN">Монеты</option></select></label>
+              </div>
+              <label id="mini-limit-row" hidden>Лимитная цена <input id="mini-limit" type="text" inputmode="decimal"></label>
+              <label id="mini-trigger-row" hidden>Цена срабатывания <input id="mini-trigger" type="text" inputmode="decimal"></label>
+              <div class="mini-field-pair">
+                <label>Цель к стопу по цене
+                  <select id="mini-ratio"><option value="3">3:1</option><option value="4">4:1</option><option value="manual">Вручную</option></select>
+                </label>
+                <label id="mini-risk-row">Стоп, % от входа <input id="mini-risk" type="text" inputmode="decimal" value="0,35"></label>
+              </div>
+              <div id="mini-ratio-preview" class="mini-level-preview" aria-label="Расчёт уровней в USDT">
+                <dl><div><dt>Вход</dt><dd id="mini-entry-price">—</dd></div><div><dt>Стоп</dt><dd id="mini-stop-price">—</dd></div><div><dt>Цель</dt><dd id="mini-target-price">—</dd></div></dl>
+                <p class="muted">Цены в USDT, до комиссий.</p>
+              </div>
+              <div class="mini-field-pair" id="mini-manual-levels" hidden>
+                <label>Стоп <input id="mini-stop-loss" type="text" inputmode="decimal" placeholder="По желанию"></label>
+                <label>Цель <input id="mini-take-profit" type="text" inputmode="decimal" placeholder="По желанию"></label>
+              </div>
+              </fieldset>
+              <p id="mini-cost-preview" class="mini-signal-context" hidden></p>
+              <button id="mini-order-submit" type="submit" class="button mini-long" disabled>Проверить заявку Long</button>
+              <button id="mini-manual-order" type="button" class="button secondary" hidden>Новая ручная заявка</button>
+              <p id="mini-order-result" role="status"></p>
+            </form>
+            <details class="panel mini-book mini-fold">
+              <summary>Стакан</summary>
+              <div class="mini-depth-head"><span>Цена, USDT</span><span>Количество</span></div>
+              <div id="mini-asks"></div><strong id="mini-book-spread">Спред · —</strong><div id="mini-bids"></div>
+            </details>
+          </div>
+          <section class="panel page-panel mini-orders" aria-labelledby="mini-orders-heading">
+            <div class="panel-heading"><h2 id="mini-orders-heading">Открытые позиции и заявки</h2></div>
+            <div id="mini-open-items"></div>
+          </section>
+        </section>
+        <dialog id="mini-action" aria-labelledby="mini-action-title">
+          <div class="dialog-heading"><h2 id="mini-action-title">Подтверждение записи</h2></div>
+          <p id="mini-action-details"></p>
+          <form method="dialog" class="dialog-actions">
+            <button class="button secondary" value="cancel">Отмена</button>
+            <button class="button primary" value="execute">Подтвердить</button>
+          </form>
+        </dialog>
+
+        <section class="panel recent-panel" aria-labelledby="recent-heading">
+          <div class="panel-heading"><h2 id="recent-heading">Последние решения</h2><a class="text-link" href="#journal">В журнал</a></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Время</th><th scope="col">Контракт</th><th scope="col">Решение</th><th scope="col">Основание</th><th scope="col"><span class="sr-only">Действие</span></th></tr></thead>
+              <tbody id="recent-rows"><tr><td colspan="5" class="table-empty">Решений пока нет.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="trading" class="view mini-page" aria-labelledby="mini-trading-heading" hidden>
+        <div class="mini-page-heading"><h1 id="mini-trading-heading">Торговля</h1><span>Виртуальный счёт</span></div>
+        <section class="panel mini-market-picker" aria-label="Рынок">
+          <label for="mini-market-symbol">Пара<select id="mini-market-symbol"><option value="BTCUSDT">BTC/USDT</option><option value="ETHUSDT">ETH/USDT</option></select></label>
+          <div><strong id="mini-market-price">—</strong><span id="mini-market-status">Ожидаем котировки</span></div>
+        </section>
+        <details id="mini-wallet" class="panel mini-fold">
+          <summary><span>Баланс и плечо</span><strong id="mini-wallet-total">—</strong></summary>
+          <div class="mini-fold-body"></div>
+        </details>
+        <details id="mini-chart-panel" class="panel mini-fold">
+          <summary>График Bybit</summary>
+          <div class="mini-fold-body"></div>
+        </details>
+      </section>
+
+      <section id="positions" class="view mini-page" aria-labelledby="mini-positions-title" hidden>
+        <div class="mini-page-heading"><h1 id="mini-positions-title">Позиции</h1><a class="button secondary" href="#trading">Новая заявка</a></div>
+        <div id="mini-confirmed-signal" class="panel mini-confirmed-signal" hidden></div>
+        <p id="mini-position-result" role="status"></p>
+      </section>
+
+      <section id="journal" class="view" aria-labelledby="journal-heading" hidden>
+        <div class="page-heading"><h1 id="journal-heading">Журнал</h1></div>
+        <div class="panel page-panel journal-panel">
+          <div class="journal-scope" role="group" aria-label="Сигналы по подтверждению">
+            <button type="button" data-journal-scope="all" aria-pressed="true" aria-controls="journal-rows">Все сигналы</button>
+            <button type="button" data-journal-scope="confirmed" aria-pressed="false" aria-controls="journal-rows">Подтверждённые</button>
+          </div>
+          <div class="filters journal-filters">
+            <label for="journal-session">Сессия<select id="journal-session"><option value="">Все сессии</option></select></label>
+            <label for="journal-symbol">Контракт<select id="journal-symbol"><option value="">Все контракты</option><option>BTCUSDT</option><option>ETHUSDT</option></select></label>
+            <label for="journal-action">Решение<select id="journal-action"><option value="">Все решения</option><option value="LONG">Вверх</option><option value="SHORT">Вниз</option><option value="WAIT">Не входить</option></select></label>
+            <button id="journal-reset" class="table-action" type="button" hidden>Сбросить фильтры</button>
+          </div>
+          <div class="table-wrap">
+            <table class="journal-table" role="table" aria-label="Сигналы">
+              <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Время</th><th scope="col" role="columnheader">Контракт</th><th scope="col" role="columnheader">Решение</th><th scope="col" role="columnheader">Основание</th><th scope="col" role="columnheader"><span class="sr-only">Действие</span></th></tr></thead>
+              <tbody id="journal-rows" role="rowgroup"><tr role="row"><td role="cell" colspan="5" class="table-empty">Загрузка сигналов…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <section class="panel page-panel" aria-labelledby="trades-heading">
+          <div class="panel-heading"><h2 id="trades-heading">Виртуальные сделки</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Вход</th><th scope="col">Контракт</th><th scope="col">Сторона</th><th scope="col">Цена входа</th><th scope="col">Цена выхода</th><th scope="col">Итог</th><th scope="col">Статус</th></tr></thead>
+              <tbody id="trade-rows"><tr><td colspan="7" class="table-empty">Сделок пока нет.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="statistics" class="view" aria-labelledby="statistics-heading" hidden>
+        <div class="page-heading"><div><h1 id="statistics-heading">Статистика</h1><p>Результаты симуляции с учётом издержек</p></div><label class="heading-select" for="stats-session">Сессия<select id="stats-session"><option value="">Все сессии</option></select></label></div>
+        <div class="stat-grid" id="stats-grid" aria-live="polite">
+          <div class="panel stat"><span>Чистый результат</span><strong id="stat-pnl">—</strong></div>
+          <div class="panel stat"><span>Закрытые сделки</span><strong id="stat-trades">—</strong></div>
+          <div class="panel stat"><span>Прибыльные сделки</span><strong id="stat-win">—</strong></div>
+          <div class="panel stat"><span>Макс. просадка</span><strong id="stat-drawdown">—</strong></div>
+        </div>
+        <section class="panel page-panel" aria-labelledby="stats-details-heading">
+          <div class="panel-heading"><h2 id="stats-details-heading">Метрики сессий</h2></div>
+          <dl class="data-grid" id="stats-details"></dl>
+        </section>
+        <section class="panel page-panel" aria-labelledby="closed-sessions-heading">
+          <div class="panel-heading"><h2 id="closed-sessions-heading">Сессии</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Начало</th><th scope="col">Конец</th><th scope="col">Источник</th><th scope="col">Статус</th><th scope="col"><span class="sr-only">Действие</span></th></tr></thead>
+              <tbody id="session-rows"><tr><td colspan="5" class="table-empty">Сессий пока нет.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="diagnostics" class="view" aria-labelledby="diagnostics-heading" hidden>
+        <div class="page-heading"><div><h1 id="diagnostics-heading">Диагностика</h1><p>Состояние источников и журнал событий</p></div><button id="refresh-diagnostics" class="button secondary"><svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Обновить</button></div>
+        <section class="panel page-panel" id="mini-test-results" hidden>
+          <div class="panel-heading"><h2>Онлайн-тесты</h2></div>
+          <p id="mini-test-report">Загрузка…</p>
+        </section>
+        <section class="panel page-panel" aria-labelledby="diagnostics-status-heading">
+          <div class="panel-heading"><h2 id="diagnostics-status-heading">Готовность компонентов</h2></div>
+          <dl id="diagnostics-status" class="data-grid"></dl>
+        </section>
+        <section class="panel page-panel" aria-labelledby="diagnostics-events-heading">
+          <div class="panel-heading"><h2 id="diagnostics-events-heading">События</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Время</th><th scope="col">Тип</th><th scope="col">Сообщение</th></tr></thead>
+              <tbody id="log-rows"><tr><td colspan="3" class="table-empty">Событий пока нет.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="settings" class="view" aria-labelledby="settings-heading" hidden>
+        <nav class="mini-more-links" id="mini-more-links" aria-label="Другие разделы" hidden>
+          <a class="button secondary" href="#statistics">Статистика</a>
+          <a class="button secondary" href="#diagnostics">Диагностика</a>
+        </nav>
+        <div class="page-heading"><div><h1 id="settings-heading">Настройки</h1><p>Уведомления и параметры локального терминала</p></div></div>
+        <section class="panel page-panel" aria-labelledby="notification-settings-heading">
+          <div class="panel-heading"><h2 id="notification-settings-heading">Уведомления</h2></div>
+          <div class="setting-row"><span><strong>Звук нового сигнала</strong><small>Воспроизводится для действующего сигнала и при окончании сделки</small></span><label class="toggle"><input id="sound-toggle" type="checkbox" aria-label="Звук нового сигнала"><span></span></label></div>
+          <div class="setting-row"><span><strong>Уведомления браузера</strong><small id="notification-status">Проверяем разрешение</small></span><button id="notification-button" class="button secondary">Разрешить</button></div>
+        </section>
+        <section class="panel page-panel" aria-labelledby="capital-settings-heading">
+          <div class="panel-heading"><h2 id="capital-settings-heading">Баланс и плечо</h2></div>
+          <div class="setting-row"><small id="capital-summary"></small><button class="button secondary" type="button" data-open-capital>Настроить</button></div>
+        </section>
+        <section class="panel page-panel" aria-labelledby="runtime-settings-heading">
+          <div class="panel-heading"><h2 id="runtime-settings-heading">Параметры работы</h2></div>
+          <dl class="data-grid" id="runtime-settings"></dl>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="capital-dialog" aria-labelledby="capital-dialog-title">
+    <form id="capital-form">
+      <div class="dialog-heading"><h2 id="capital-dialog-title">Виртуальный кошелёк</h2><button type="button" class="icon-button dialog-close" data-close="capital-dialog" aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <div class="capital-fields">
+        <label for="capital-balance">Стартовый баланс, USDT<input id="capital-balance" type="text" inputmode="decimal" required></label>
+        <label for="capital-leverage">Плечо для новых позиций<input id="capital-leverage" type="number" min="1" max="150" step="1" required></label>
+      </div>
+      <p class="help">При изменении стартовой суммы начинается новый отсчёт баланса. Сделки сохраняются в журнале.</p>
+      <p id="capital-error" class="inline-warning" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="button secondary" type="button" data-close="capital-dialog">Отмена</button><button class="button primary" type="submit">Сохранить</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="copy-dialog" aria-labelledby="copy-title">
+    <div class="dialog-heading"><h2 id="copy-title">Скопировать значение</h2><button type="button" class="icon-button dialog-close" data-close="copy-dialog" aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <textarea id="copy-manual" aria-label="Текст для копирования" readonly></textarea>
+  </dialog>
+
+  <dialog id="entry-dialog" aria-labelledby="entry-title">
+    <form id="entry-form">
+      <div class="dialog-heading"><h2 id="entry-title">Виртуальный вход</h2><button type="button" class="icon-button dialog-close" data-close="entry-dialog" aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <p id="entry-description" class="muted"></p>
+      <div id="entry-price-field">
+        <label for="entry-price">Цена исполнения, USDT</label>
+        <input id="entry-price" type="text" inputmode="decimal" placeholder="Текущая цена исполнения" autocomplete="off">
+        <p class="help">Оставь поле пустым, чтобы симулятор взял доступную цену на момент подтверждения.</p>
+      </div>
+      <p id="entry-automatic" class="help" hidden>При подтверждении симулятор пересчитает вход по свежей котировке.</p>
+      <p id="entry-error" class="inline-warning" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close="entry-dialog">Отмена</button><button class="button primary" type="submit">Подтвердить вход</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <div class="dialog-heading"><h2 id="detail-title">Подробности решения</h2><button type="button" class="icon-button dialog-close" data-close="detail-dialog" aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div id="detail-content"></div>
+  </dialog>
+
+  <dialog id="strategy-dialog" aria-labelledby="strategy-title">
+    <div class="dialog-heading"><h2 id="strategy-title">Стратегия</h2><button class="button secondary" data-close="strategy-dialog">Закрыть</button></div>
+    <div id="strategy-content" class="strategy-content"></div>
+  </dialog>
+
+  <dialog id="watchlist-dialog" aria-labelledby="watchlist-title">
+    <div class="dialog-heading"><h2 id="watchlist-title">Отбор альткоинов</h2><button type="button" class="button secondary" data-close="watchlist-dialog">Закрыть</button></div>
+    <p class="muted">Список наблюдения. На закрытых свечах H4 проверяем изменение монеты за сутки от 5%, BTC в пределах ±2% и разницу в сторону движения от 4 п. п.</p>
+    <p id="watchlist-status" role="status">Запрашиваем данные Bybit…</p>
+    <div class="table-wrap strategy-content">
+      <table aria-label="Отобранные контракты">
+        <thead><tr><th scope="col">Контракт</th><th scope="col">За 24 ч</th><th scope="col">Разница с BTC</th><th scope="col">Оборот, USDT</th></tr></thead>
+        <tbody id="watchlist-rows"></tbody>
+      </table>
+    </div>
+  </dialog>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+</body>
+</html>
